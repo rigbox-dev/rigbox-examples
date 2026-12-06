@@ -117,7 +117,7 @@ INDEX_HTML = """<!doctype html>
 <body>
 <header class="rb-header">
   <span class="rb-title">AI Chat</span>
-  <span class="rb-badge">Rigbox example</span>
+  <span class="rb-badge">Rigbox example preview</span>
 </header>
 
 <main class="rb-container">
