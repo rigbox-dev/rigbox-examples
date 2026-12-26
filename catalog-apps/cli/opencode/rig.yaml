@@ -1,15 +1,15 @@
 name: opencode
 kind: cli
 # OpenCode is a TUI agent — the workspace is for SSH-CLI use. `kind: cli`
-# declares that explicitly: no HTTP port, no health probe, no start command.
+# declares that explicitly: no HTTP port and no start command. `health.command`
+# checks that the CLI is installed.
 workspace:
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 3072 }
-  deployment:
-    strategy: image
-# Freeze the CLI into an image: `rig deploy` runs `install:` once in a builder
+  cpu: 1
+  memory: 1GB
+  disk: 3GB
+# Freeze the CLI into an image: `rig deploy --strategy image` runs `install:` once in a builder
 # VM and later deploys boot from the cached image instead of re-running the
 # upstream installer. The script runs as `developer` with passwordless sudo.
-reproducible: true
 install: |
   set -euo pipefail
   # OpenCode (https://opencode.ai) is a Go-based TUI agent — the installer
@@ -85,3 +85,5 @@ install: |
 # provider pointed at the managed proxy, so `opencode` works on first SSH.
 ai:
   managed: true
+health:
+  command: opencode --version

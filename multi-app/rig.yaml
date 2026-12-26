@@ -1,34 +1,23 @@
+name: multi-app
 workspace:
   image: base
-  resources: { vcpuCount: 2, ramMb: 2048, diskSizeMb: 8192 }
-  deployment:
-    strategy: incremental
+  cpu: 2
+  memory: 2GB
+  disk: 8GB
 apps:
   frontend:
     path: ./frontend
-    kind: service
-    source:
-      kind: git
-      repo: https://github.com/rigbox-dev/rigbox-examples.git
-      branch: main
     port: 8080
     start: python3 server.py
     env:
       PORT: "8080"
       APP_NAME: frontend
-    health:
-      path: /healthz
+    health: /healthz
   api:
     path: ./api
-    kind: service
-    source:
-      kind: git
-      repo: https://github.com/rigbox-dev/rigbox-examples.git
-      branch: main
     port: 8081
     start: python3 server.py
     env:
       PORT: "8081"
       APP_NAME: api
-    health:
-      path: /healthz
+    health: /healthz

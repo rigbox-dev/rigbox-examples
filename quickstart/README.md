@@ -9,10 +9,8 @@ on, and a `rig.yaml` with `install` + `start`. Copy it as your starting point.
 
 ## The capability it demonstrates
 
-1. **The canonical single-app `rig.yaml`** — `name` / `port` / `install` / `start` /
-   `health`. Nothing else is required.
-2. **Both deploy source modes** — the default deploys your local working copy; one
-   commented-out block flips it to deploy straight from git (see below).
+`rig.yaml` for one app: `name` / `port` / `install` / `start` / `health`.
+Nothing else is required.
 
 ## Deploy
 
@@ -32,30 +30,12 @@ as soon as the process binds the port.
   uses; if it never returns 2xx the deploy is rolled back.
 - `GET /tokens.css` — the shared design tokens, served straight from the app.
 
-## The two deploy source modes
+## Where the code comes from
 
-By default `rig deploy` **rsyncs your local working copy** to the workspace — no
-`source:` block needed. That's what ships in `rig.yaml`.
-
-To deploy **straight from git** instead (the server clones the repo, ignoring your
-local copy), uncomment the block already present in `rig.yaml`:
-
-```yaml
-source:
-  kind: git
-  repo: https://github.com/rigbox-dev/rigbox-examples.git
-  branch: main
-```
-
-That single block is the entire difference between the two modes:
-
-| Mode | `source:` block | What gets deployed |
-|------|-----------------|--------------------|
-| Local (default) | absent | your working directory, rsynced |
-| Git | `kind: git` + `repo` + `branch` | a fresh clone of the repo at that branch |
-
-Use local while iterating; use git for reproducible, commit-pinned deploys from CI.
+`rig deploy` sends the folder you are in. To deploy from GitHub on every push,
+connect the repository with the button above: see the
+[GitHub guide](https://docs.rigbox.dev/guides/github).
 
 ## Persistent app releases
 
-The manifest uses `workspace.deployment.strategy: incremental`. Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
+`rig deploy` uses app releases, the default (`--strategy incremental`). Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.

@@ -11,10 +11,9 @@ example runs the real, unmodified Marimo on Rigbox.
 
 `pip install marimo` happens **once**, frozen into the image, and every later
 deploy reuses it. `rig.yaml`'s `install:` script puts Marimo into the system
-site-packages on the Rigbox base, and `reproducible: true` freezes the result:
+site-packages on the Rigbox base, and `--strategy image` freezes the result:
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   sudo /usr/local/bin/uv pip install --system --python /usr/bin/python3 \
@@ -22,15 +21,15 @@ install: |
 ```
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
-VM; `reproducible: true` is what makes `rig deploy` freeze its result.
+VM; `--strategy image` is what makes `rig deploy` freeze its result.
 
 ## Reproducible deploy + the hybrid model
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (Marimo installed once), snapshots the rootfs as a
   content-addressed image, boots the workspace from it, then starts
   `marimo edit` on `0.0.0.0:2718`.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** — no pip re-run, fast.
 
 ## Persistence
@@ -44,7 +43,7 @@ your notebooks before an image deployment.
 
 ```bash
 cd marimo
-rig deploy
+rig deploy --strategy image
 ```
 
 No required env — everything is set in `rig.yaml`.
@@ -63,4 +62,4 @@ No required env — everything is set in `rig.yaml`.
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

@@ -20,13 +20,13 @@ config**.
 To use a real OpenRouter key instead (and skip managed credits):
 
 ```bash
-rig app secret set OPENROUTER_API_KEY=sk-or-v1-…
+rig app env set --app pi OPENROUTER_API_KEY=sk-or-v1-…
 ```
 
 ## SSH-in to use it
 
 Pi has no web UI of its own. The app is declared with `kind: cli`, so `rig.yaml`
-carries no `port`, `start`, or `health` — the platform doesn't expect an HTTP
+carries no `port` and no `start` — the platform doesn't expect an HTTP
 front door. The real product lives in your terminal:
 
 ```bash
@@ -38,7 +38,6 @@ $ pi
 ## Reproducible deploy + the hybrid model
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   npm install -g --no-fund --silent @mariozechner/pi-coding-agent
@@ -46,18 +45,18 @@ install: |
 ```
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
-VM; `reproducible: true` is what makes `rig deploy` freeze its result.
+VM; `--strategy image` is what makes `rig deploy` freeze its result.
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (one npm install), snapshots the rootfs as a
   content-addressed image, boots the workspace from it.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, the cached image is reused — no re-install.
 
 ## Deploy
 
 ```bash
-cd pi && rig deploy
+cd pi && rig deploy --strategy image
 rig workspace ssh    # then run `pi` interactively
 ```
 
@@ -71,4 +70,4 @@ rig workspace ssh    # then run `pi` interactively
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

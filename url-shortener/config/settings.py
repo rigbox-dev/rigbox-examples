@@ -1,8 +1,7 @@
 """Django settings for the Rigbox url-shortener example.
 
-Every tunable is read from the environment. The values are supplied by Rigbox
-params (see rig.yaml) which the platform validates server-side before injecting
-them as the env vars referenced here.
+Every tunable is read from the environment. rig.yaml describes
+each one, so a value that does not fit is refused before the app starts.
 """
 import os
 from pathlib import Path
@@ -67,7 +66,7 @@ def _as_bool(raw: str) -> bool:
     return str(raw).strip().lower() in {"1", "true", "yes", "on"}
 
 
-# --- Rigbox params, read from the env (see rig.yaml) -------------------------
+# --- Read from the env (see rig.yaml) ----------------------------------------
 APP_CONFIG = {
     "site_name": os.environ.get("SITE_NAME", "Tiny Links"),
     "default_redirect_url": os.environ.get(

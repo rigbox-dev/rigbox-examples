@@ -11,14 +11,12 @@ one pointed at Rigbox's **managed AI proxy**, with no API key to set.
 ## The single capability: a multi-provider agent, zero-key managed AI
 
 The whole point here is **running a provider-agnostic AI CLI** wired up at
-install time so a fresh SSH session is immediately ready. `rig.yaml` sets
-`reproducible: true`, so `rig deploy` runs the `install:` script once in a
+install time so a fresh SSH session is immediately ready. `rig deploy --strategy image` runs the `install:` script once in a
 builder VM — it installs the npm-published CLI and drops a config file that
 points Kilo at the workspace's managed AI proxy — freezes the result as an
 image, and later deploys boot from it:
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   npm install -g --no-fund --silent @kilocode/cli          # → ~/.npm-global/bin/kilocode
@@ -33,12 +31,12 @@ install: |
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
 VM (as `developer`, with passwordless `sudo` for the system-path steps);
-`reproducible: true` is what makes `rig deploy` freeze its result.
+`--strategy image` is what makes `rig deploy` freeze its result.
 
 ## SSH-in to use it
 
 Kilo Code is a TUI — there is **no web UI**. The app is declared with
-`kind: cli`, so `rig.yaml` carries no `port`, `start`, or `health` — the
+`kind: cli`, so `rig.yaml` carries no `port` and no `start` — the
 platform doesn't expect an HTTP front door. The real UX is SSH:
 
 ```bash
@@ -71,7 +69,7 @@ the configured provider.
 ## Deploy
 
 ```bash
-cd kilocode && rig deploy
+cd kilocode && rig deploy --strategy image
 ```
 
 No secret required — `ai: managed: true` routes Kilo through the workspace's
@@ -91,4 +89,4 @@ default).
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

@@ -15,7 +15,6 @@ checksum-verified) onto the Rigbox base once, and every deploy boots from that
 frozen image instead of re-downloading.
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   GITEA_VERSION=1.22.6
@@ -26,18 +25,18 @@ install: |
 ```
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
-VM; `reproducible: true` is what makes `rig deploy` freeze its result.
+VM; `--strategy image` is what makes `rig deploy` freeze its result.
 
 ## Reproducible deploy + the hybrid model
 
 The deploy is **hybrid** — the image carries the Gitea binary, rsync carries the
 app config:
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (Gitea binary frozen once), snapshots the rootfs as
   a content-addressed image, boots the workspace from it, then rsyncs `start.sh`
   on top.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** and only rsyncs the changed
   code — no re-download, fast. Bump `GITEA_VERSION` (and the sha256) in
   `rig.yaml` to upgrade.
@@ -77,7 +76,7 @@ back up these paths before an image deployment.
 ## Deploy
 
 ```bash
-cd gitea && rig deploy
+cd gitea && rig deploy --strategy image
 ```
 
 No required env — everything is set in `rig.yaml`.
@@ -105,4 +104,4 @@ No required env — everything is set in `rig.yaml`.
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

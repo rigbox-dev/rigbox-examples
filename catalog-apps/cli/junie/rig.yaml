@@ -1,18 +1,18 @@
 name: junie
 kind: cli
 # Junie is a TUI agent — the workspace is for SSH-CLI use. `kind: cli` declares
-# that explicitly: no HTTP port, no health probe, no start command.
+# that explicitly: no HTTP port and no start command. `health.command` checks
+# that the CLI is installed.
 # 1.5GB disk for the JetBrains postinstall binary archive (heavier than pure
 # npm CLIs) — leaves comfortable headroom for project repos on top.
 workspace:
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 4096 }
-  deployment:
-    strategy: image
+  cpu: 1
+  memory: 1GB
+  disk: 4GB
 # Freeze the CLI (and its chunky postinstall JetBrains-bundle download) into an
-# image: `rig deploy` runs `install:` once in a builder VM and later deploys
+# image: `rig deploy --strategy image` runs `install:` once in a builder VM and later deploys
 # boot from the cached image instead of re-running npm install. The script
 # runs as `developer` with passwordless sudo.
-reproducible: true
 install: |
   set -euo pipefail
   # JetBrains' Junie CLI. The base image already points npm's global prefix at
@@ -68,3 +68,5 @@ install: |
 # and /etc/profile.d/junie-routing.sh selects it via JUNIE_MODEL=custom:rigbox.
 ai:
   managed: true
+health:
+  command: junie --version

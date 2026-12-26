@@ -18,7 +18,6 @@ and the resulting static `build/` directory is frozen into the image. Every
 deploy boots from that frozen image and just runs `serve`.
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   EXCALIDRAW_VERSION=0.17.6
@@ -30,20 +29,20 @@ install: |
 ```
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
-VM; `reproducible: true` is what makes `rig deploy` freeze its result.
+VM; `--strategy image` is what makes `rig deploy` freeze its result.
 
 ## Reproducible deploy + the hybrid model
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (`vite build` runs once — heavy, expect a few
   minutes), snapshots the rootfs as a content-addressed image, boots the
   workspace from it, then starts `serve -s build`.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** — no rebuild, fast.
 
 > Excalidraw's install footprint (vite + `node_modules` + the built bundle) is
 > larger than the 3GB default. The builder takes its disk from
-> `workspace.resources.diskSizeMb`, so keep that value above the footprint — see
+> `workspace.disk`, so keep that value above the footprint — see
 > the repo README.
 
 ## No persistence
@@ -56,9 +55,9 @@ the way to save your boards.
 ## Deploy
 
 ```bash
-cd excalidraw && rig deploy
+cd excalidraw && rig deploy --strategy image
 ```
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

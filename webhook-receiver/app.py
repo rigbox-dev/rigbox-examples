@@ -13,8 +13,6 @@ HMAC_KEY = os.environ.get("WEBHOOK_HMAC_KEY")
 SIGNING_ALGORITHM = os.environ.get("SIGNING_ALGORITHM", "sha256")
 if SIGNING_ALGORITHM not in ALGORITHMS:
     SIGNING_ALGORITHM = "sha256"
-# The server-minted endpoint token. The credential key in rig.yaml is "endpoint_token",
-# so Rigbox injects it as CRED_ENDPOINT_TOKEN.
 ENDPOINT_TOKEN = os.environ.get("CRED_ENDPOINT_TOKEN", "")
 
 app = Flask(__name__)
@@ -49,7 +47,7 @@ def dashboard():
     return render_template(
         "index.html",
         algorithm=SIGNING_ALGORITHM,
-        endpoint_token=ENDPOINT_TOKEN or "(none generated)",
+        endpoint_token=ENDPOINT_TOKEN or "(not set)",
         key_set=bool(HMAC_KEY),
         recent=list(recent),
     )

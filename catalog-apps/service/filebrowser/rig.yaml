@@ -3,13 +3,12 @@ port: 8080
 # File Browser is a tiny single Go binary — the catalog item declares 128MB/64MB,
 # but the VM floors push to a usable minimum and leave headroom for uploads.
 workspace:
-  resources: { ramMb: 256, vcpuCount: 1, diskSizeMb: 1024 }
-  deployment:
-    strategy: image
-# Freeze the pinned File Browser binary into an image: `rig deploy` runs
+  cpu: 1
+  memory: 256MB
+  disk: 1GB
+# Freeze the pinned File Browser binary into an image: `rig deploy --strategy image` runs
 # `install:` once in a builder VM and later deploys reuse the cached image
 # instead of re-downloading. Bump FB_VERSION here to upgrade.
-reproducible: true
 install: |
   set -euo pipefail
   # File Browser ships as a single static Go binary — no toolchain needed.
@@ -33,6 +32,6 @@ start: >-
   /usr/local/bin/filebrowser --address 0.0.0.0 --port 8080 --root /home/developer/data --database /home/developer/data/filebrowser/filebrowser.db
 health:
   path: /health
-  timeoutSeconds: 30
+  timeout: 30s
 env:
   DATA_DIR: /home/developer/data

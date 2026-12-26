@@ -19,12 +19,11 @@ The distinctive thing here is the **runtime config synthesis** in
   the proxy's `/v1` endpoint with the `managed-by-rigbox` placeholder key, and
   OpenClaw routes every conversation through it.
 - **BYO mode**: set `ANTHROPIC_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY`
-  via `rig app secret set` and the wrapper writes that key into the
+  with `rig app env set --app openclaw-gateway` and the wrapper writes that key into the
   auth-profile instead.
 
-The `gateway_token` credential (`generate: true`) is minted once per deploy —
-the dashboard reads it via `rig app credentials get gateway_token` and uses it
-to authenticate the `wss://` handshake.
+The `CRED_GATEWAY_TOKEN` secret is a token you choose. The dashboard sends it to
+authenticate the `wss://` handshake.
 
 ## The install, frozen once
 
@@ -32,7 +31,6 @@ Only one thing is heavy here — the global npm install of OpenClaw — so that'
 what gets frozen:
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   OPENCLAW_VERSION=2026.4.29
@@ -45,7 +43,7 @@ install: |
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
 VM (as `developer`, into a user-writable npm prefix so root is never required);
-`reproducible: true` is what makes `rig deploy` freeze its result.
+`--strategy image` is what makes `rig deploy` freeze its result.
 
 ## Reproducible deploy + the hybrid model
 
@@ -54,18 +52,20 @@ the OpenClaw runtime, while `start.sh` and `gateway.js` — the per-boot config
 synthesis — **rsync in with the app**, so you can iterate on the wrapper without
 rebuilding anything.
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (`npm install -g openclaw`), snapshots the rootfs
   as a content-addressed image, boots the workspace from it.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** — no re-install, fast. Bump
   `OPENCLAW_VERSION` in `install:` to upgrade.
 
 ## Deploy
 
 ```bash
-cd openclaw-gateway && rig deploy
-rig app credentials get gateway_token   # copy this into the Clawd UI
+cd openclaw-gateway
+export CRED_GATEWAY_TOKEN="$(openssl rand -hex 32)"
+echo "$CRED_GATEWAY_TOKEN"   # copy this into the Clawd UI
+rig deploy --strategy image
 ```
 
 Then point the Clawd browser dashboard at the gateway's Rigbox subdomain with
@@ -82,8 +82,8 @@ credits — no per-provider key required.
   ephemeral VMs — token auth is the only guard.
 - **Persistence**: OpenClaw's runtime state lives under `~/.openclaw`. The
   `openclaw.json` / `auth-profiles.json` are regenerated on every boot, so
-  changing a param + redeploying picks up the new config immediately.
+  changing a variable + redeploying picks up the new config immediately.
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

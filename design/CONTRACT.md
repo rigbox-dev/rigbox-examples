@@ -25,68 +25,59 @@ The `install:` block runs once per deploy from the app's synced directory. The
 1. The process **must bind `0.0.0.0:<port>`** (never `127.0.0.1` / `localhost`),
    where `<port>` matches the `port:` in rig.yaml.
 2. It **must serve `GET /healthz` → 2xx** quickly. Set `health.path: /healthz` and a
-   generous `health.timeoutSeconds` (30 for fast apps; 60–90 if `install:` is heavy
+   generous `health.timeout` (30s for fast apps; 60s to 90s if `install:` is heavy
    like a Next.js or Rails build). If health never goes green the deploy is marked
    failed and rolled back.
 
 ## Persistence (survives redeploys)
 
 The synced app directory is **wiped and re-rsynced on every deploy** — never store
-data there. Durable state belongs on an explicit workspace volume. Declare it once
-under `workspace.volumes`, opt each app into the mount with `volumes: [data]`, and
-use `RIGBOX_APP_DATA_DIR` for incremental releases; legacy image examples declare their own `DATA_DIR` and volume paths. SQLite DBs, uploaded files, logs →
-under `$DATA_DIR`. Create the dir at startup (`mkdir -p`) since it may not exist on
-a fresh workspace.
+data there. Durable state belongs on a volume. Give the app its own under
+`volumes:`, or use `RIGBOX_APP_DATA_DIR` for app releases. SQLite DBs, uploaded
+files, logs → under `$DATA_DIR`. Create the dir at startup (`mkdir -p`) since it
+may not exist on a fresh workspace.
 
-## rig.yaml — single-app shape
+## rig.yaml — one app
 
 ```yaml
 name: my-app
 port: 8080
-workspace:
-  volumes:
-    - name: data
-      mountPath: /home/developer/data
-      sizeMb: 1024
-start: <command that binds 0.0.0.0:8080>
-install: |
-  <one-time setup>
-health:
-  path: /healthz
-  timeoutSeconds: 30
-volumes: [data]
+install: ./scripts/setup.sh
+start: python3 server.py       # binds 0.0.0.0:8080
+health: { path: /healthz, timeout: 30s }
+volumes:
+  data: { path: /home/developer/data, size: 1GB }
 env:
   DATA_DIR: /home/developer/data
 ```
 
-## rig.yaml — multi-app shape
+## rig.yaml — several apps
 
 ```yaml
+name: my-project
 workspace:
-  image: base
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 3072 }   # tune per app
-  volumes:
-    - name: data
-      mountPath: /home/developer/data
-      sizeMb: 1024
+  cpu: 1
+  memory: 1GB
+  disk: 3GB
 apps:
   api:
     path: ./api
     port: 5100
-    start: …
-    install: …
-    health: { path: /healthz, timeoutSeconds: 30 }
-    volumes: [data]
+    install: npm ci
+    start: npm start
+    health: { path: /healthz, timeout: 30s }
+    volumes:
+      data: { path: /home/developer/data, size: 1GB }
     env:
       DATA_DIR: /home/developer/data
   web:
     path: ./web
     port: 5101
-    start: …
-    install: …
-    dependsOn: [api]          # → injects RIGBOX_API_URL=http://127.0.0.1:5100 into web
+    install: npm ci
+    start: npm start
+    dependsOn: [api]          # gives web RIGBOX_API_URL=http://127.0.0.1:5100
     visibility: public        # only the front door is public; api stays private
-    health: { path: /healthz, timeoutSeconds: 60 }
+    health: { path: /healthz, timeout: 60s }
 ```
 
 `dependsOn: [api]` makes Rigbox inject `RIGBOX_API_URL` (UPPER_SNAKE of the sibling
@@ -95,21 +86,21 @@ order follows the dependency graph.
 
 ## Deployment strategy
 
-Declare `workspace.deployment.strategy: incremental` for app-local releases or `image` for the advanced full-image path. This explicit strategy takes precedence over legacy image-build defaults; `reproducible` alone is not permission to replace a workspace.
+`rig deploy` makes app releases. An example whose installer changes the system is deployed with `rig deploy --strategy image`, and its README says so. The strategy is never in `rig.yaml`.
 
-Incremental install/build scripts execute in a managed release directory under an unprivileged app identity. They cannot use sudo, edit `/etc`, install global system packages, or assume write access to the developer's home. Python uses release-local virtual environments; Node dependencies use local `node_modules`. Declare source-dependent `build` separately from `install`.
+App-release install/build scripts execute in a managed release directory under an unprivileged app identity. They cannot use sudo, edit `/etc`, install global system packages, or assume write access to the developer's home. Python uses release-local virtual environments; Node dependencies use local `node_modules`. Declare source-dependent `build` separately from `install`.
 
 Services run under their managed identity. `RIGBOX_APP_DATA_DIR` names persistent app data outside the release. Use `executables` to export named CLI commands from release-relative files; Rigbox owns the launcher registration and preserves the SSH user's invoking directory and arguments. Do not install custom symlinks in `/usr/local/bin` from repository scripts.
 
-Image examples retain their existing reviewed installer contract and root-filesystem replacement consent. Keep an explicit image strategy until global installation assumptions have been migrated and tested. Both paths run repository scripts inside isolated guests, never on the control-plane host.
+Image examples keep their reviewed installer contract and root-filesystem replacement consent. Keep `--strategy image` in the README until global installation assumptions have been migrated and tested, and list the example in `scripts/validate_deployments.py` once it no longer needs it. Both paths run repository scripts inside isolated guests, never on the control-plane host.
 
 App releases preserve workspace identity and SSH sessions. Activation briefly restarts affected services; app rollback restores code/configuration, not databases or external state. Blue-green and workspace promotion are separate advanced operations.
 
 ## Resources
 
-Defaults are 1024 MB / 1 vCPU / 3072 MB disk. Free-tier ceiling is **2048 MB /
-2 vCPU / 10240 MB disk total**. Bump `workspace.resources` only when a build needs
-it (Next.js build → 2048 MB; Rails → 1536 MB is comfortable).
+A workspace has 1 vCPU, 1GB of memory and 3GB of disk unless `workspace:` says
+`cpu:`, `memory:` or `disk:`. Raise them only when a build needs it (a Next.js
+build: 2GB of memory).
 
 ## Visibility
 
@@ -118,51 +109,34 @@ fine and returns 302→login for anonymous browsers — that's expected). `publi
 open to the world. `{ emails: [...] }` → owner + allow-list. Declare it in rig.yaml
 (not via `rig app share`) so redeploys keep it.
 
-## Params (server-validated config) — prefer over ad-hoc env for chosen values
+## Variables that someone picks
 
-A value picked from a known set (theme, mode, algorithm) is a `type: select` param,
-**not** a free env var. The server validates it and it's live-editable with
-`rig app param set <key>=<value>`. Param types: `string`, `number`, `boolean`,
-`secret`, `select`, `email`, `url`, `textarea`.
+A value picked from a known set (theme, mode, algorithm) describes itself under
+`env:`. `rig validate` and `rig deploy` refuse a value that doesn't fit.
 
 ```yaml
-params:
-  - key: build_flavor
-    type: select
-    label: Theme
+env:
+  BUILD_FLAVOR:
+    title: Theme
     description: Visual theme for the site.
-    group: Display
+    enum: [classic, aurora]
     default: classic
-    envVar: BUILD_FLAVOR          # REQUIRED to reach the process; without it the
-    options:                      # value only lands in metadata, not the env
-      - { value: classic, label: "Classic" }
-      - { value: aurora,  label: "Aurora" }
-  - key: contact_email
-    type: email
-    label: Contact email
-    envVar: CONTACT_EMAIL
-  - key: rate_limit
-    type: number
-    label: Requests per minute
-    default: "60"
-    envVar: RATE_LIMIT
-  - key: slug_pattern
-    type: string
-    label: Slug
-    validationPattern: "^[a-z0-9-]{3,32}$"   # server re-enforces at param-set time
-    envVar: SLUG
+  CONTACT_EMAIL: { title: Contact email, format: email, default: ops@example.com }
+  RATE_LIMIT: { title: Requests per minute, type: integer, minimum: 1, default: 60 }
+  SLUG: { title: Slug, pattern: "^[a-z0-9-]{3,32}$", default: my-site }
 ```
 
-Rules: every param the running app reads **must** set `envVar` (typically
-UPPER_SNAKE of `key`). `select` requires `options:` with `{value,label}`. `boolean`
-defaults are the strings `"true"`/`"false"`. `number` defaults are quoted strings.
+Give each a `default`: a deploy can't ask for a missing one yet. The app always gets
+text (`60`, `true`). To change a value in your workspace, write it under
+`workspace.env`.
 
-## Secrets & credentials
+## Secrets
 
-- `secrets: [{ name: API_KEY }]` — a user-supplied secret read from the local env
-  at deploy time and injected. Add `optional: true` to skip cleanly if unset.
-- `credentials: [{ generate: true }]` — the server mints a random value on first
-  deploy, injected as `CRED_<UPPER_KEY>`. Stable across redeploys.
+- `secrets: [API_KEY]` — a name whose value comes from your shell or a `.env` file
+  when you deploy. Never write the value in the file.
+- `{ name: API_KEY, required: true }` — a deploy without a value is refused.
+- `generate: true` isn't available yet, so examples ask for a value you make, with
+  `openssl rand -hex 32` for instance.
 
 ## Design integration per stack
 
@@ -182,17 +156,17 @@ skeleton + `rb-*` classes from STYLE.md.
 
 Each example's `README.md`: one-paragraph "what this is", the **single capability**
 it demonstrates, `cd <dir> && rig deploy`, what to look at after deploy (the URL /
-the pill / the param to flip), and any required env (e.g. `export WEBHOOK_HMAC_KEY=…`
+the pill / the value to change), and any required env (e.g. `export WEBHOOK_HMAC_KEY=…`
 before deploy). Keep it tight.
 
 ### Optional immutable dependency outputs
 
-An incremental app can declare `dependencyOutputs: [node_modules]` alongside `dependencyInputs` and a nonempty `install`. The declared generated directories remain read-only and are shared by releases with matching installation inputs. Keep runtime data outside them. This mode currently excludes `build`, `configure`, and `reconfigure` hooks; output directories must not overlap one another, source files, or dependency inputs. Examples with those hooks retain release-local dependency copying. Keep enough disk space and inodes for distinct dependency versions, not just a single cached installation.
+An app-release example can declare `dependencyOutputs: [node_modules]` alongside `dependencyInputs` and `install`. The declared folders remain read-only and are shared by releases with matching installation inputs. Keep runtime data outside them. It can't go with `build`; the folders must not overlap one another, source files, or dependency inputs. Keep enough disk space and inodes for distinct dependency versions, not just a single cached installation.
 
 ## Validate changes
 
 Run `python3 scripts/validate_deployments.py` from the repository root (requires
-PyYAML). It checks every advertised manifest's explicit strategy, shell syntax,
+PyYAML). It checks every `rig.yaml`'s shell syntax, the strategy in its README,
 dependency inputs, and managed CLI entrypoints. Incremental examples must not use
 sudo or system pip installs. This check supplements the Rigbox importer and live
 health/redeployment tests; it does not execute installers or provision workspaces.

@@ -35,7 +35,6 @@ Open WebUI pins a `cp312` torch wheel and the Rigbox base ships Debian's Python
 torch wheel + `open-webui` into it. That whole tree is frozen into the image:
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   APP_HOME=/home/developer/.open-webui
@@ -48,32 +47,33 @@ install: |
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
 VM (as `developer`, who owns `$APP_HOME`, so no `sudo` is needed here);
-`reproducible: true` is what makes `rig deploy` freeze its result. `start.sh`
-passes the generated admin credential to Open WebUI and runs the frozen binary.
+`--strategy image` is what makes `rig deploy` freeze its result. `start.sh`
+passes the admin password to Open WebUI and runs the frozen binary.
 
 ## Reproducible deploy + the hybrid model
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (torch + open-webui — multi-minute), snapshots the
   rootfs as a content-addressed image, boots the workspace from it.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** — no re-install, fast. Bump
   `APP_VERSION` in `install:` to upgrade.
 
 > This install is the largest in the catalog subtree — the CPU torch wheel alone
 > is most of a gigabyte on top of a full CPython 3.12. The builder takes its disk
-> from `workspace.resources.diskSizeMb`, which is `8192` here for exactly that
+> from `workspace.disk`, which is `8GB` here for exactly that
 > reason; see the repo README.
 
 ## Deploy
 
 ```bash
-cd open-webui && rig deploy
+cd open-webui
+export CRED_ADMIN_PASSWORD='choose-a-password'
+rig deploy --strategy image
 ```
 
 Open the app's private Rigbox subdomain and sign in with `admin@example.com`
-(or your `admin_email` parameter) and the generated `admin_password` credential
-shown by Rigbox. Open WebUI creates this administrator on first boot; public
+(or the `WEBUI_ADMIN_EMAIL` you give) and the password you exported. Open WebUI creates this administrator on first boot; public
 account registration is disabled.
 
 ## Notes
@@ -84,11 +84,11 @@ account registration is disabled.
   an image deployment if you need to retain chat history and configuration.
 - **`ENABLE_SIGNUP=False`** keeps this single-tenant. Drop it for multi-user.
 - **Health probe**: `GET /health` once the SvelteKit bundle is built; the
-  `timeoutSeconds: 600` covers the first-boot DB migration on a cold start.
+  `timeout: 10m` covers the first-boot DB migration on a cold start.
 - **Stack**: Open WebUI (SvelteKit + FastAPI + SQLite) on a uv-managed Python
   3.12 venv, frozen into the reproducible image, pointed at the Rigbox managed
   proxy.
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

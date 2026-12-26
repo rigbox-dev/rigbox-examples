@@ -16,7 +16,7 @@ Multi-app **loopback service discovery** with split visibility:
   first.
 - `todo-web` is `visibility: public`; `todo-api` declares **no** visibility, so it
   stays **private** (no public subdomain, not internet-reachable).
-- `todo-api` opts into the workspace `data` volume and stores todos in SQLite at
+- `todo-api` has a volume named `data` and stores todos in SQLite at
   `$DATA_DIR/todos.db`, so user-created rows survive redeploys.
 - Next.js route handlers (`app/api/todos/*`) proxy the browser's same-origin
   requests to the private API over loopback. The home page is server-rendered and
@@ -42,15 +42,16 @@ No env or secrets required.
 - The **todo-api** app has no public URL; hitting its subdomain (if any) auth-gates.
   It is only reachable from todo-web over `127.0.0.1`.
 - Todos persist in SQLite at `$DATA_DIR/todos.db`
-  (`/home/developer/data/todos.db`) on the workspace `data` volume.
+  (`/home/developer/data/todos.db`) on the `data` volume.
 
-## Param to flip
+## A value to change
 
-`list_limit` (a validated `select`, default 50) caps how many todos the API
-returns. Live-edit it without redeploying:
+`LIST_LIMIT` (20, 50 or 100, default 50) caps how many todos the API returns.
+Give another value for your workspace in `rig.yaml`, then `rig deploy`:
 
-```bash
-rig app param set list_limit=20 --app todo-api
+```yaml
+workspace:
+  env: { LIST_LIMIT: "20" }
 ```
 
 ## Stack notes
@@ -60,7 +61,7 @@ rig app param set list_limit=20 --app todo-api
   `POST /todos/:id/toggle`, `DELETE /todos/:id`.
 - todo-web: Next.js 15 + React 19. `install: npm ci && npm run build`;
   `start: npx next start -H 0.0.0.0 -p 5101`. The Next build is memory-hungry, so
-  the workspace runs at 2048 MB / 2 vCPU and todo-web's health timeout is 90s.
+  the workspace has 2GB of memory and 2 vCPUs and todo-web's health timeout is 90s.
 - Both apps ship a byte-identical copy of `design/tokens.css`; todo-web imports it
   once in `app/layout.tsx`.
 
@@ -68,6 +69,6 @@ Expected first deploy: a few minutes (the Next.js production build dominates).
 
 ## Persistent app releases
 
-The manifest uses `workspace.deployment.strategy: incremental`. Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
+`rig deploy` uses app releases, the default (`--strategy incremental`). Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
 
 The explicit `DATA_DIR=/home/developer/data` uses the declared volume. Rigbox mounts a private app subdirectory there during installation and runtime. Existing legacy data at the volume root needs a reviewed migration into that subdirectory; deployment does not move or overwrite it.

@@ -1,7 +1,7 @@
 # bluegreen-blog — a tiny markdown blog in Sinatra.
 #
 # It exists to demonstrate the bluegreen + promote workflow against a REAL,
-# stateful app, plus theme selection via a server-validated `select` param
+# stateful app, plus a theme that is one of the values rig.yaml lists
 # (BUILD_FLAVOR) instead of a raw env var. Posts live in SQLite under
 # DATA_DIR, which sits OUTSIDE the rsync zone, so content survives every
 # redeploy and every bluegreen cut-over.
@@ -13,7 +13,7 @@ require "json"
 
 PORT   = (ENV["PORT"] || "5100").to_i
 DATA   = ENV["DATA_DIR"] || "/home/developer/data"
-# Validated `select` param (rig.yaml: classic | aurora). The server rejects
+# One of the values rig.yaml lists (classic | aurora). Rigbox refuses
 # anything else, so the app can trust this value — no defensive parsing.
 FLAVOR = ENV["BUILD_FLAVOR"] || "classic"
 # Optional secret (rig.yaml `secrets:`). Sourced from your shell or a `.env`
@@ -51,8 +51,8 @@ def save_posts(posts)
 end
 
 helpers do
-  # Theme accent comes from the validated param. Two flavors so a bluegreen
-  # cut-over (or a `rig app param set build_flavor=aurora`) is visible at a glance.
+  # Theme accent comes from BUILD_FLAVOR. Two flavors so a bluegreen
+  # cut-over (or a `BUILD_FLAVOR: aurora` in rig.yaml) is visible at a glance.
   def accent
     FLAVOR == "aurora" ? "#0EA5A4" : nil   # nil → keep the shared iris default
   end

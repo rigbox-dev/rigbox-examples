@@ -21,8 +21,8 @@ the VM. The app (`chat.py`, using `httpx`) just calls
 authenticates, meters credits, and forwards to a real provider. No vendor model
 or secret is hardcoded.
 
-The model is a **portable alias** chosen via a validated `select` param (`model`
-→ `MODEL` env, default `rigbox/default`), so the same code works against any
+The model is a **portable alias**, the described variable `MODEL`
+(default `rigbox/default`), so the same code works against any
 backend the proxy resolves.
 
 ## Deploy: a recipe `install:` step
@@ -53,9 +53,9 @@ No required env — the AI credentials are injected by the managed proxy.
 - The chat page — send a message and watch the assistant reply.
 - The **model alias pill** in the header (top right of the card), e.g.
   `rigbox/default`.
-- Flip the model live without redeploying:
-  `rig app param set model=rigbox/fast` (options: `rigbox/default`,
-  `rigbox/fast`, `rigbox/free`).
+- Change the model: write `MODEL: rigbox/fast` under `workspace.env` in
+  `rig.yaml` and deploy again (it takes `rigbox/default`, `rigbox/fast` or
+  `rigbox/free`).
 
 ## Notes
 
@@ -65,4 +65,4 @@ No required env — the AI credentials are injected by the managed proxy.
 
 ## Persistent app releases
 
-The manifest uses `workspace.deployment.strategy: incremental`. Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
+`rig deploy` uses app releases, the default (`--strategy incremental`). Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.

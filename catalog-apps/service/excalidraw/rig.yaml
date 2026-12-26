@@ -5,18 +5,17 @@ port: 5000
 # We build the bundle at install time (frozen into the reproducible image) so
 # the VM only runs `serve`.
 workspace:
-  # diskSizeMb holds the frozen install (vite + node_modules + bundle) and
+  # disk holds the frozen install (vite + node_modules + bundle) and
   # sizes the builder VM that produces it.
-  resources: { ramMb: 512, vcpuCount: 1, diskSizeMb: 4096 }
-  deployment:
-    strategy: image
-# Freeze the scaffold + `npm install` + `vite build` into an image: `rig deploy`
+  cpu: 1
+  memory: 512MB
+  disk: 4GB
+# Freeze the scaffold + `npm install` + `vite build` into an image: `rig deploy --strategy image`
 # runs `install:` once in a builder VM, snapshots the rootfs, and later deploys
 # with unchanged inputs boot from the cached image. Bump EXCALIDRAW_VERSION
 # here to upgrade.
 # Footprint note: the builder VM boots with the platform default 3GB disk; vite +
 # react + @excalidraw + node_modules + the built bundle are a large install.
-reproducible: true
 install: |
   set -euo pipefail
   # Excalidraw is a React app — the upstream repo is a monorepo, but the
@@ -89,4 +88,4 @@ start: >-
   /opt/excalidraw/node_modules/.bin/serve -s /opt/excalidraw/build -l 5000 --no-clipboard
 health:
   path: /
-  timeoutSeconds: 60
+  timeout: 60s

@@ -3,13 +3,12 @@ port: 8888
 # JupyterLab + the python deps it pulls (tornado, ipykernel, jedi, etc.) need a
 # bit of headroom; 1GB / 1vCPU is comfortable for an interactive notebook.
 workspace:
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 4096 }
-  deployment:
-    strategy: image
-# Freeze the heavy `pip install jupyterlab` into an image: `rig deploy` runs
+  cpu: 1
+  memory: 1GB
+  disk: 4GB
+# Freeze the heavy `pip install jupyterlab` into an image: `rig deploy --strategy image` runs
 # `install:` once in a builder VM, snapshots the rootfs, and later deploys with
 # unchanged inputs boot from the cached image and only rsync code.
-reproducible: true
 install: |
   set -euo pipefail
   # Install JupyterLab on top of the rigbox base. The base ships Debian's
@@ -33,6 +32,6 @@ start: >-
 health:
   # JupyterLab's built-in liveness endpoint.
   path: /api/status
-  timeoutSeconds: 90
+  timeout: 90s
 env:
   DATA_DIR: /home/developer/data

@@ -1,26 +1,27 @@
 # bluegreen-blog — a Sinatra markdown blog that walks through bluegreen +
 # promote against a REAL stateful app, and selects its theme with a
-# server-validated `select` param (not a raw env var).
+# described variable, so only a listed theme is accepted.
 #
-#   cd bluegreen-blog && rig deploy
+#   cd bluegreen-blog && rig deploy --strategy image
 #
 # Ruby isn't in the base image (Python/Node are), so install apt-installs a
 # lean Ruby + pure-Ruby gems — fast enough to stay well under the deploy cap.
 # Posts live in a JSON file under DATA_DIR (outside the rsync zone), so content
 # survives every redeploy and every bluegreen cut-over.
 
+name: bluegreen-blog
+
 workspace:
   image: base
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 3072 }
-  deployment:
-    strategy: image
+  cpu: 1
+  memory: 1GB
+  disk: 3GB
 
 apps:
   blog:
     path: ./app
     port: 5100
     visibility: public
-    reproducible: true
     install: |
       set -e
       sudo apt-get update -y
@@ -30,28 +31,19 @@ apps:
     start: ruby app.rb
     health:
       path: /healthz
-      timeoutSeconds: 90
+      timeout: 90s
     env:
       DATA_DIR: /home/developer/data
-    # Optional secret, sourced from your shell or a `.env` file at deploy.
+      # The whole point: the theme is one of a fixed set. `rig validate` and
+      # `rig deploy` refuse any other value before it reaches the app.
+      BUILD_FLAVOR:
+        title: Theme
+        description: Visual theme for the blog. Switches the accent color.
+        enum: [classic, aurora]
+        default: classic
+    # Read from your shell or a `.env` file at deploy.
     # `rig deploy --stage production` loads `.env.production`; a bluegreen
     # staging sibling can carry a different token via `--stage staging`
-    # (`.env.staging`). When set, publishing requires a matching token; when
-    # unset, the blog is open. Optional → the deploy never fails for a missing
-    # local value.
-    secrets:
-      - { name: ADMIN_TOKEN, optional: true }
-    params:
-      # The whole point: theme is a validated `select`, not a raw env var.
-      # `rig app param set build_flavor=aurora` is accepted; `=bogus` is
-      # rejected server-side before it ever reaches the app.
-      - key: build_flavor
-        type: select
-        label: Theme
-        description: Visual theme for the blog. Switches the accent color.
-        group: Display
-        default: classic
-        envVar: BUILD_FLAVOR
-        options:
-          - { value: classic, label: "Classic" }
-          - { value: aurora, label: "Aurora" }
+    # (`.env.staging`). When set, publishing needs a matching token; when
+    # unset, the blog is open.
+    secrets: [ADMIN_TOKEN]

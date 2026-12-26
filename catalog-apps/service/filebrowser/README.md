@@ -16,7 +16,6 @@ the Rigbox base once, and every deploy boots from that frozen image instead of
 re-downloading.
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   FB_VERSION=v2.32.0
@@ -26,7 +25,7 @@ install: |
 ```
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
-VM; `reproducible: true` is what makes `rig deploy` freeze its result.
+VM; `--strategy image` is what makes `rig deploy` freeze its result.
 
 ## Persistence
 
@@ -46,9 +45,9 @@ the app sits behind two gates until you mark it public.
 ## Deploy
 
 ```bash
-cd filebrowser && rig deploy
+cd filebrowser && rig deploy --strategy image
 ```
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

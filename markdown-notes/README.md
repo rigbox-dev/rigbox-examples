@@ -15,8 +15,8 @@ Two things work together here:
    `python3 -m venv --copies .venv`, then installs the pinned `requirements.txt`.
    The service runs `.venv/bin/gunicorn`, without sudo or system pip changes.
 
-2. **Workspace volume-backed persistence.** `rig.yaml` declares a `data` volume at
-   `/home/developer/data` and opts the app into it with `volumes: [data]`. The
+2. **Volume-backed persistence.** `rig.yaml` gives the app a volume named `data`
+   at `/home/developer/data`. The
    SQLite DB lives at `$DATA_DIR/markdown-notes.db`, with `DATA_DIR` pointing at
    that mount. The synced app dir is wiped and re-rsynced on every deploy; the
    volume is not, so your notes stay put. The app `mkdir -p`s the dir at startup
@@ -47,13 +47,13 @@ No required env — `DATA_DIR` is set in `rig.yaml`.
 ## Notes
 
 - **Persistence: yes.** SQLite at `$DATA_DIR/markdown-notes.db` on the `data`
-  workspace volume — durable across redeploys.
+  volume — durable across redeploys.
 - Health: `GET /healthz` → `{"ok": true}`; the process binds `0.0.0.0:8080`
   under gunicorn.
 - Stack: Python · Flask, served by gunicorn (installed via the recipe `install:` step).
 
 ## Persistent app releases
 
-The manifest uses `workspace.deployment.strategy: incremental`. Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
+`rig deploy` uses app releases, the default (`--strategy incremental`). Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
 
 The explicit `DATA_DIR=/home/developer/data` uses the declared volume. Rigbox mounts a private app subdirectory there during installation and runtime. Existing legacy data at the volume root needs a reviewed migration into that subdirectory; deployment does not move or overwrite it.

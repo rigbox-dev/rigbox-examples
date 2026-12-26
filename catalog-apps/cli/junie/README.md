@@ -12,13 +12,11 @@ every deploy avoids the slow re-download.
 
 The whole point here is **freezing a slow install once** so deploys boot fast.
 Junie's npm package runs a postinstall step that fetches a JetBrains-bundled
-binary archive — easily 30–60 seconds on a fresh VM. `rig.yaml` sets
-`reproducible: true`, so `rig deploy` runs the `install:` script once in a
+binary archive — easily 30–60 seconds on a fresh VM. `rig deploy --strategy image` runs the `install:` script once in a
 builder VM, freezes the fully-installed CLI as an image, and later deploys boot
 from it instead of re-running npm install:
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   npm install -g --no-fund --silent @jetbrains/junie-cli   # → ~/.npm-global/bin/junie
@@ -33,12 +31,12 @@ install: |
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
 VM (as `developer`, with passwordless `sudo` for the system-path steps);
-`reproducible: true` is what makes `rig deploy` freeze its result.
+`--strategy image` is what makes `rig deploy` freeze its result.
 
 ## SSH-in to use it
 
 Junie is a TUI — there is **no web UI**. The app is declared with `kind: cli`,
-so `rig.yaml` carries no `port`, `start`, or `health` — the platform doesn't
+so `rig.yaml` carries no `port` and no `start` — the platform doesn't
 expect an HTTP front door. The real UX is SSH:
 
 ```bash
@@ -66,7 +64,7 @@ export JUNIE_MODEL="custom:rigbox"
 ## Deploy
 
 ```bash
-cd junie && rig deploy
+cd junie && rig deploy --strategy image
 ```
 
 No secret required — `ai: managed: true` routes Junie through the workspace's
@@ -85,4 +83,4 @@ default).
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

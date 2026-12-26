@@ -22,7 +22,7 @@ def _config():
 
 
 def _next_code() -> str:
-    """Pick the next code per the id_strategy param."""
+    """Pick the next code per ID_STRATEGY."""
     if _config()["id_strategy"] == "sequential":
         last = Link.objects.order_by("-id").first()
         n = (last.id + 1) if last else 1
@@ -31,7 +31,7 @@ def _next_code() -> str:
 
 
 def _normalize_target(raw: str) -> tuple[str | None, str | None]:
-    """Returns (url, error). Enforces the require_https param."""
+    """Returns (url, error). Enforces REQUIRE_HTTPS."""
     raw = (raw or "").strip()
     if not raw:
         return None, "Enter a URL to shorten."

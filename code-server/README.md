@@ -11,11 +11,10 @@ hand-written app code.
 
 The whole point here is running a real, third-party product **as-is** through a
 reproducible deploy. `rig.yaml`'s `install:` script puts code-server onto the
-Rigbox base with its official installer, and `reproducible: true` freezes the
+Rigbox base with its official installer, and `--strategy image` freezes the
 result so it only ever runs once:
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   # Install code-server (VS Code in the browser) on top of the rigbox base.
@@ -23,23 +22,23 @@ install: |
 ```
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
-VM; `reproducible: true` is what makes `rig deploy` freeze its result.
+VM; `--strategy image` is what makes `rig deploy` freeze its result.
 
 ## Reproducible deploy + the hybrid model
 
 The deploy is **hybrid** — the image carries the environment, rsync carries the
 code:
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (code-server installed once), snapshots the rootfs
   as a content-addressed image, boots the workspace from it.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** — no re-install, fast.
 
 ## Deploy
 
 ```bash
-cd code-server && rig deploy
+cd code-server && rig deploy --strategy image
 ```
 
 No required env — `DATA_DIR` is set in `rig.yaml`.
@@ -62,8 +61,8 @@ No required env — `DATA_DIR` is set in `rig.yaml`.
   redundant — the gateway is the front door. Don't set this app `public` without
   re-adding code-server auth.
 - Health: `GET /healthz` → 200 (served by code-server); the process binds
-  `0.0.0.0:8080`. `timeoutSeconds: 90` covers a cold first boot.
+  `0.0.0.0:8080`. `timeout: 90s` covers a cold first boot.
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

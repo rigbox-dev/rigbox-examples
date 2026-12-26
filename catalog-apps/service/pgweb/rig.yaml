@@ -2,13 +2,12 @@ name: pgweb
 port: 8081
 # pgweb is a tiny single Go binary. 256MB / 0.5GB disk is plenty.
 workspace:
-  resources: { ramMb: 256, vcpuCount: 1, diskSizeMb: 1024 }
-  deployment:
-    strategy: image
-# Freeze the pinned pgweb binary into an image: `rig deploy` runs `install:`
+  cpu: 1
+  memory: 256MB
+  disk: 1GB
+# Freeze the pinned pgweb binary into an image: `rig deploy --strategy image` runs `install:`
 # once in a builder VM and later deploys reuse the cached image instead of
 # re-downloading. Bump PGWEB_VERSION here to upgrade.
-reproducible: true
 install: |
   set -euo pipefail
   # pgweb ships as a single static Linux binary inside a release .zip (the
@@ -28,7 +27,7 @@ install: |
   rm -f /tmp/pgweb.zip "/tmp/pgweb_${PGWEB_ARCH}"
   /usr/local/bin/pgweb --version
 # pgweb auto-reads DATABASE_URL on startup if --url is not passed, so all the
-# connection config lives in the param below. --sessions lets a user open new
+# connection config lives in the secret below. --sessions lets a user open new
 # connections through the UI instead of being pinned to DATABASE_URL.
 start: >-
   /usr/local/bin/pgweb --bind=0.0.0.0 --listen=8081 --skip-open --sessions
@@ -36,16 +35,11 @@ health:
   # pgweb has no dedicated /health endpoint; its homepage is a static SPA shell
   # that renders 200 even without a DB connection. Good enough for liveness.
   path: /
-  timeoutSeconds: 30
+  timeout: 30s
 env:
   DATA_DIR: /home/developer/data
-
-params:
-  - key: database_url
-    type: secret
-    label: Database URL
+secrets:
+  - name: DATABASE_URL
+    title: Database URL
     description: >-
-      PostgreSQL connection string (e.g. postgres://user:pass@host:5432/dbname?sslmode=require). Stored as a secret and injected at boot. Leave blank to start without a connection and connect via the UI instead.
-    group: Connection
-    sensitive: true
-    envVar: DATABASE_URL
+      PostgreSQL connection string (e.g. postgres://user:pass@host:5432/dbname?sslmode=require). Leave it out to start without a connection and connect via the UI instead.

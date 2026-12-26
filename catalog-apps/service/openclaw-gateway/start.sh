@@ -5,7 +5,7 @@
 # This file rsyncs in with the app, so gateway.js sits next to it — resolve it
 # relative to this script rather than by absolute path.
 set -euo pipefail
-export OPENCLAW_GATEWAY_TOKEN="${CRED_GATEWAY_TOKEN:?gateway_token credential is required}"
+export OPENCLAW_GATEWAY_TOKEN="${CRED_GATEWAY_TOKEN:?set the CRED_GATEWAY_TOKEN secret}"
 unset CRED_GATEWAY_TOKEN
 here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p /home/developer/.openclaw/agents/main/agent /home/developer/.cache/nodejs

@@ -129,7 +129,7 @@ INDEX_HTML = """<!doctype html>
     <p class="rb-muted">
       No API key lives in this VM. Rigbox injects an OpenAI-compatible endpoint
       and authenticates + meters each call. The model is a portable alias —
-      flip it with <span class="rb-mono">rig app param set model=&lt;alias&gt;</span>.
+      change <span class="rb-mono">MODEL</span> in rig.yaml and deploy again.
     </p>
 
     <div class="chat-log" id="log">

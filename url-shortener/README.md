@@ -8,23 +8,23 @@ table in SQLite.
 
 ## The capability it demonstrates
 
-**The full Rigbox validated-param set — one of every param type.** This example
-exists to show how each param type is declared in `rig.yaml`, validated
-server-side, and read by the app from its `envVar`:
+**Variables that describe the value they take.** One of each kind, as `rig.yaml`
+writes it:
 
-| Type | Param | envVar | Notes |
-|---|---|---|---|
-| `url` | `default_redirect_url` | `DEFAULT_REDIRECT_URL` | where unknown codes redirect |
-| `string` | `site_name` | `SITE_NAME` | `validationPattern ^[A-Za-z0-9 ]{2,32}$`; shown in header |
-| `number` | `max_links` | `MAX_LINKS` | `validationPattern ^[0-9]+$` |
-| `boolean` | `require_https` | `REQUIRE_HTTPS` | rejects `http://` targets when on |
-| `select` | `id_strategy` | `ID_STRATEGY` | `random` (6 chars) vs `sequential` (0001…) |
-| `email` | `admin_email` | `ADMIN_EMAIL` | server-validated address |
-| `secret` | `admin_token` | `ADMIN_TOKEN` | `sensitive: true`, masked in the UI/CLI |
-| `textarea` | `welcome_message` | `WELCOME_MESSAGE` | intro copy shown above the form |
+| Variable | How it is described | Notes |
+|---|---|---|
+| `DJANGO_SETTINGS_MODULE` | a plain value | the same everywhere |
+| `DEFAULT_REDIRECT_URL` | `format: uri` | where unknown codes redirect |
+| `SITE_NAME` | `pattern: "^[A-Za-z0-9 ]{2,32}$"` | shown in the header |
+| `MAX_LINKS` | `type: integer`, `minimum: 0` | |
+| `REQUIRE_HTTPS` | `type: boolean` | rejects `http://` targets when on |
+| `ID_STRATEGY` | `enum: [random, sequential]` | 6 characters, or 0001… |
+| `ADMIN_EMAIL` | `format: email` | |
+| `WELCOME_MESSAGE` | text with a default | intro copy shown above the form |
 
-`site_name`, `welcome_message`, `require_https`, `id_strategy`, and `max_links`
-are all reflected live in the UI so you can see a param change take effect.
+`ADMIN_TOKEN` is a secret: `rig.yaml` has its name and never its value.
+`SITE_NAME`, `WELCOME_MESSAGE`, `REQUIRE_HTTPS`, `ID_STRATEGY` and `MAX_LINKS`
+show in the UI, so you can see a change take effect.
 
 ## Deploy
 
@@ -32,36 +32,39 @@ are all reflected live in the UI so you can see a param change take effect.
 cd url-shortener && rig deploy
 ```
 
-No required env — every value has a default. (`admin_token` is a `secret` param
-you can set later; it is unset by default.)
+No required env — every variable has a default, and the app runs without `ADMIN_TOKEN`.
 
 Expected build time: ~30–60s (pip install of Django + gunicorn + whitenoise,
 then `migrate` + `collectstatic`).
 
 ## What to look at after deploy
 
-- The app URL: a shorten form, the configured `site_name` in the header, the
-  `welcome_message`, and pills showing `require_https` / `id_strategy` /
-  `<count> / max_links`.
+- The app URL: a shorten form, the configured `SITE_NAME` in the header, the
+  `WELCOME_MESSAGE`, and pills showing `REQUIRE_HTTPS` / `ID_STRATEGY` /
+  `<count> / MAX_LINKS`.
 - Create a link, then click the `rb-mono` short code — it 302-redirects and the
   click count increments on the list.
-- Flip a param and watch the UI change:
-  ```bash
-  rig app param set site_name="My Links"
-  rig app param set id_strategy=sequential
-  rig app param set require_https=true
+- Change a value in `rig.yaml`, run `rig deploy`, and watch the UI change:
+  ```yaml
+  workspace:
+    env:
+      SITE_NAME: My Links
+      ID_STRATEGY: sequential
+      REQUIRE_HTTPS: "true"
   ```
 
-## Server-side param rejection (the point of this example)
+## Values that don't fit are refused
 
-The platform validates params **before** they reach the app. Bad values are
-rejected at `param set` time, not silently accepted:
+`rig validate` and `rig deploy` check each value against its description before
+the app is touched. Each of these under `workspace.env` is refused:
 
-```bash
-rig app param set admin_email=not-an-email     # rejected: invalid email
-rig app param set default_redirect_url=ftp://x # rejected: invalid url
-rig app param set site_name="!!"               # rejected: fails ^[A-Za-z0-9 ]{2,32}$
-rig app param set max_links=lots               # rejected: fails ^[0-9]+$
+```yaml
+workspace:
+  env:
+    ADMIN_EMAIL: not-an-email        # not an email address
+    DEFAULT_REDIRECT_URL: ftp://x    # not an http or https address
+    SITE_NAME: "!!"                  # doesn't match the pattern
+    MAX_LINKS: lots                  # not a whole number
 ```
 
 ## Persistence
@@ -78,7 +81,7 @@ before starting the service; app rollback does not undo database migrations.
 
 ## Persistent app releases
 
-The manifest uses `workspace.deployment.strategy: incremental`. Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
+`rig deploy` uses app releases, the default (`--strategy incremental`). Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
 
 Persistent application data now uses `RIGBOX_APP_DATA_DIR`, managed separately from release files. Existing data at `/home/developer/data` requires an explicit migration; it is not automatically moved or overwritten.
 

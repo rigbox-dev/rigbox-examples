@@ -2,29 +2,23 @@ name: ai-chat
 port: 8080
 # Light FastAPI app behind the managed AI proxy — 1GB is plenty.
 workspace:
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 3072 }
-  deployment:
-    strategy: incremental
+  cpu: 1
+  memory: 1GB
+  disk: 3GB
 install: |
   python3 -m venv --copies .venv
   .venv/bin/python -m pip install -r requirements.txt
 start: .venv/bin/uvicorn chat:app --host 0.0.0.0 --port 8080
 health:
   path: /healthz
-  timeoutSeconds: 30
+  timeout: 30s
 ai:
   managed: true
-params:
-  - key: model
-    type: select
-    label: Model alias
+env:
+  MODEL:
+    title: Model alias
     description: Portable model alias resolved by the managed AI proxy.
-    group: AI
+    enum: [rigbox/default, rigbox/fast, rigbox/free]
     default: rigbox/default
-    envVar: MODEL
-    options:
-      - { value: rigbox/default, label: "Default" }
-      - { value: rigbox/fast, label: "Fast" }
-      - { value: rigbox/free, label: "Free" }
 dependencyInputs:
   - requirements.txt

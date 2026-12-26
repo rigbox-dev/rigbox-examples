@@ -5,14 +5,12 @@
 A tiny markdown blog on **Ruby (Sinatra)** — SQLite, Kramdown for rendering. It
 exists to demonstrate **one** thing:
 
-> **A validated `select` param replaces a raw env var for theme selection** — and
+> **A variable that takes one of a list, for the theme** — and
 > the bluegreen staging → in-place promote flow that rides on top of it.
 
 The theme isn't a free-form `BUILD_FLAVOR=...` string you can set to anything. It's
-a server-validated `select` param with a fixed option set (`classic` / `aurora`).
-The server rejects any value outside that set, then injects the chosen value as the
-`BUILD_FLAVOR` env var the layout reads. The validated options win over a raw env
-var — that's the whole point.
+a variable with a fixed list of values (`classic` / `aurora`).
+`rig validate` and `rig deploy` refuse any other value before anything runs.
 
 The current theme is shown as a pill on the post list, so the capability is legible
 at a glance.
@@ -20,8 +18,8 @@ at a glance.
 ## Stack / shape
 
 - Ruby + Sinatra, a pure-Ruby JSON file store, Kramdown markdown, served by WEBrick.
-- Single app, expressed in the **multi-app `workspace:`/`apps:`** rig.yaml shape so we
-  can declare `visibility: public` and `workspace.resources`.
+- Single app, expressed in the **multi-app `apps:`** shape, with
+  `visibility: public`.
 - Port **5100**, binds `0.0.0.0`, health at `/healthz`.
 - Durable posts at `$DATA_DIR/posts.json` — outside the rsync zone, so they survive
   every redeploy and bluegreen cut-over. (SQLite is shown by `todo-app` /
@@ -31,14 +29,14 @@ at a glance.
 
 ```bash
 cd bluegreen-blog
-rig deploy                       # open blog (no admin token)
-rig deploy --stage production    # gated: loads ADMIN_TOKEN from .env.production
+rig deploy --strategy image                       # open blog (no admin token)
+rig deploy --strategy image --stage production    # gated: loads ADMIN_TOKEN from .env.production
 ```
 
 No *required* env. Ruby isn't preinstalled on the base image (Python and Node are),
 so `install:` apt-installs a lean `ruby` and a handful of **pure-Ruby** gems — no
-native builds, so it stays comfortably under the deploy cap. `health.timeoutSeconds`
-is 90 to cover it.
+native builds, so it stays comfortably under the deploy cap. `health.timeout`
+is 90s to cover it.
 
 ### Optional secret + per-stage `.env` (pairs with bluegreen)
 
@@ -49,7 +47,7 @@ header pill reads `admin: token required`); when absent, the blog is open.
 Supply it from a `.env` file via `--stage` rather than exporting:
 
 ```bash
-rig deploy --stage production    # loads .env.production → ADMIN_TOKEN=prod-…
+rig deploy --strategy image --stage production    # loads .env.production → ADMIN_TOKEN=prod-…
 ```
 
 `--stage <s>` loads `.env.<s>` (plus `.env.local`, `.env`). Precedence, highest
@@ -67,31 +65,27 @@ committed demo files.
 2. Click **New post**, publish some Markdown — headings, code fences, links all
    render. Reload: the post persists.
 
-### Flip the theme via the validated param (the headline)
+### Change the theme (the headline)
 
-```bash
-# Valid — server accepts it, injects BUILD_FLAVOR=aurora, app re-themes to teal.
-rig app param set build_flavor=aurora
-
-# Bogus — REJECTED server-side. The validated option set wins; you cannot set a
-# theme the app doesn't know about (this is what the old raw env var couldn't do).
-rig app param set build_flavor=bogus      # → error: not an allowed value
+```yaml
+workspace:
+  env: { BUILD_FLAVOR: aurora }
 ```
 
-After the `aurora` set, reload — the accent re-tints and the pill reads
+`rig validate` accepts it. With `BUILD_FLAVOR: bogus` it stops at that line and
+says which values the variable takes. Deploy, then reload — the accent re-tints and the pill reads
 `theme: aurora`. Posts are untouched (theme is presentation only).
 
 ### Bluegreen staging → in-place promote
 
-Same capability, exercised through a staging sibling instead of a live param flip:
+Same capability, exercised through a staging sibling instead of in place:
 
 ```bash
 # Stand up a green/staging sibling — with the STAGING token, not the prod one.
-rig deploy --stage staging --bluegreen v2
+rig deploy --strategy image --stage staging --bluegreen v2
 
-# Try the staging URL, set its theme there, publish a test post using the
-# staging admin token from .env.staging.
-rig app param set build_flavor=aurora --app blog   # on the staging app
+# Try the staging URL and publish a test post using the staging admin token
+# from .env.staging.
 
 # When it looks right, promote staging in place (stable app_id + unit).
 rig app promote <staging-app>
@@ -102,10 +96,10 @@ keeps your content.
 
 ## Files
 
-- `rig.yaml` — multi-app shape, one `blog` app, the `build_flavor` select param,
-  the optional `ADMIN_TOKEN` secret, `visibility: public`, 1024 MB / 1 vCPU.
+- `rig.yaml` — multi-app shape, one `blog` app, the `BUILD_FLAVOR` variable,
+  the `ADMIN_TOKEN` secret, `visibility: public`, 1GB / 1 vCPU.
 - `app/app.rb` — the whole Sinatra app: JSON store, `/healthz`, post list/show/new/
-  create, theme accent from the validated `BUILD_FLAVOR`, write-gating on `ADMIN_TOKEN`.
+  create, theme accent from `BUILD_FLAVOR`, write-gating on `ADMIN_TOKEN`.
 - `app/views/` — ERB templates (`layout`, `index`, `show`, `new`) in the shared
   `rb-*` design language.
 - `app/public/tokens.css` — byte-for-byte copy of `design/tokens.css`, served static
@@ -116,4 +110,4 @@ keeps your content.
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

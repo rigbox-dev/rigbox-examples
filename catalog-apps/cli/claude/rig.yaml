@@ -1,17 +1,17 @@
 name: claude
 kind: cli
 # Claude Code is a TUI agent — the workspace is for SSH-CLI use. `kind: cli`
-# declares that explicitly: no HTTP port, no health probe, no start command.
+# declares that explicitly: no HTTP port and no start command. `health.command`
+# checks that the CLI is installed.
 # Bump RAM and disk a touch over the CLI catalog item's hint (256MB/512MB) so
 # the agent has comfortable headroom for repo-wide edits and node_modules.
 workspace:
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 3072 }
-  deployment:
-    strategy: image
-# Bake the CLI into an image: `rig deploy` runs `install:` once in a builder VM
+  cpu: 1
+  memory: 1GB
+  disk: 3GB
+# Bake the CLI into an image: `rig deploy --strategy image` runs `install:` once in a builder VM
 # and later deploys boot from the cached image instead of re-running the
 # upstream installer. The script runs as `developer` with passwordless sudo.
-reproducible: true
 install: |
   set -euo pipefail
   # 1. Install the CLI as the developer user (no secrets baked in; the installer
@@ -75,3 +75,5 @@ install: |
 # export OPENROUTER_API_KEY and the routing script prefers it over the proxy.
 ai:
   managed: true
+health:
+  command: claude --version

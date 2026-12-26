@@ -2,13 +2,12 @@ name: marimo
 port: 2718
 # Marimo is lighter than Jupyter — pure Python + a small web bundle.
 workspace:
-  resources: { ramMb: 512, vcpuCount: 1, diskSizeMb: 2048 }
-  deployment:
-    strategy: image
-# Freeze `pip install marimo` into an image: `rig deploy` runs `install:` once
+  cpu: 1
+  memory: 512MB
+  disk: 2GB
+# Freeze `pip install marimo` into an image: `rig deploy --strategy image` runs `install:` once
 # in a builder VM, snapshots the rootfs, and later deploys with unchanged
 # inputs boot from the cached image and only rsync code.
-reproducible: true
 install: |
   set -euo pipefail
   # Install Marimo (reactive Python notebook) on top of the rigbox base. The
@@ -32,10 +31,6 @@ start: >-
 health:
   # Marimo's healthcheck endpoint.
   path: /health
-  timeoutSeconds: 60
+  timeout: 60s
 env:
   DATA_DIR: /home/developer/data
-source:
-  kind: git
-  repo: https://github.com/rigbox-dev/rigbox-examples.git
-  branch: main

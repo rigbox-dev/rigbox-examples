@@ -24,7 +24,6 @@ html-to-markdown shared library, `pnpm install && pnpm run build`s both
 drops the build-only Go/Rust toolchains again:
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   sudo apt-get install -y postgresql-17 postgresql-17-cron redis-server rabbitmq-server …
@@ -37,35 +36,35 @@ install: |
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
 VM (as `developer`, with passwordless `sudo` for the apt/`/opt`/`/etc` steps);
-`reproducible: true` is what makes `rig deploy` freeze its result.
+`--strategy image` is what makes `rig deploy` freeze its result.
 
 ## Reproducible deploy + the hybrid model
 
 The deploy is **hybrid** — the image carries the whole stack, rsync carries
 `start.sh`:
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (15+ minutes — apt, clone, two pnpm builds, a
   Chromium download), snapshots the rootfs as a content-addressed image, boots
   the workspace from it.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** — no rebuild, fast. Editing
   `start.sh` only rsyncs.
 
 > This install lands around **6GB** (node_modules for two apps + Chromium + the
-> apt stack). The builder takes its disk from `workspace.resources.diskSizeMb`,
-> which is `12288` here to leave headroom for it; see the repo README.
+> apt stack). The builder takes its disk from `workspace.disk`,
+> which is `12GB` here to leave headroom for it; see the repo README.
 
-## Credentials + first-boot database init
+## Secrets + first-boot database init
 
-Three credentials are **generated on first deploy** by Rigbox and persist
-across redeploys (rotate via `rig credentials rotate`):
+You choose three secrets when you deploy. Give the same values on the next
+deploy, from `.env.local` for example:
 
 ```yaml
-credentials:
-  api_key:           { generate: true }   # → CRED_API_KEY (the Bearer token)
-  postgres_password: { generate: true }   # → CRED_POSTGRES_PASSWORD
-  bull_auth_key:     { generate: true }   # → CRED_BULL_AUTH_KEY
+secrets:
+  - { name: CRED_API_KEY, required: true }            # the Bearer token
+  - { name: CRED_POSTGRES_PASSWORD, required: true }  # letters and digits only
+  - { name: CRED_BULL_AUTH_KEY, required: true }
 ```
 
 The frozen image carries the *software*, not the live database, so `start.sh`
@@ -75,8 +74,8 @@ rsyncs in with the app and on every boot:
    `firecrawl-playwright` sidecar.
 2. Ensures the `firecrawl` Postgres role + database exist (idempotent), loads
    the `nuq` schema if missing.
-3. Writes `/home/developer/.firecrawl/.env` from the credentials + the user's
-   `ai_proxy_mode` / `proxy_*` params.
+3. Writes `/home/developer/.firecrawl/.env` from the secrets and the
+   `AI_PROXY_MODE` / `PROXY_*` variables.
 4. Starts the compiled services without rebuilding dependencies, using upstream’s production-image mode: `node apps/api/dist/src/harness.js --start-docker`.
 
 Postgres writes runtime data to `/var/lib/postgresql/17/main`. Code-only
@@ -103,7 +102,11 @@ the listener binds.
 ## Deploy
 
 ```bash
-cd firecrawl && rig deploy
+cd firecrawl
+export CRED_API_KEY="$(openssl rand -hex 32)"
+export CRED_POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+export CRED_BULL_AUTH_KEY="$(openssl rand -hex 24)"
+rig deploy --strategy image
 ```
 
 The first deploy is slow — the builder runs the full Firecrawl + Chromium build.
@@ -111,7 +114,7 @@ Later deploys reuse the cached image and are fast.
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
 
 The installer runs pnpm noninteractively with closed stdin, then verifies the API,
 Playwright service, Chromium executable, and systemd unit before publishing the

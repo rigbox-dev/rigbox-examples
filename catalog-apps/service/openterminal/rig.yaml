@@ -3,13 +3,12 @@ port: 8000
 # Open Terminal is a small FastAPI/uvicorn app — 256MB matches the catalog
 # minimum, but a touch more disk lets pip cache the install on first boot.
 workspace:
-  resources: { ramMb: 512, vcpuCount: 1, diskSizeMb: 1024 }
-  deployment:
-    strategy: image
-# Freeze the pip install into an image: `rig deploy` runs `install:` once in a
+  cpu: 1
+  memory: 512MB
+  disk: 1GB
+# Freeze the pip install into an image: `rig deploy --strategy image` runs `install:` once in a
 # builder VM, snapshots the rootfs, and later deploys with unchanged inputs
 # boot from the cached image instead of re-running pip.
-reproducible: true
 install: |
   set -euo pipefail
   # Open Terminal is published as a Python package; the catalog installs it via
@@ -29,15 +28,15 @@ install: |
 start: bash start.sh
 health:
   path: /health
-  timeoutSeconds: 60
-params:
-  - key: working_directory
-    type: string
-    label: Working Directory
+  timeout: 60s
+env:
+  OPENTERMINAL_WORKING_DIRECTORY:
+    title: Working Directory
     description: Root directory for file operations. The agent can only read/write files under this path.
-    group: Sandbox Configuration
     default: /home/developer
-    envVar: OPENTERMINAL_WORKING_DIRECTORY
-credentials:
-  api_key:
-    generate: true # → injected as CRED_API_KEY, written into config.toml on boot
+secrets:
+  # start.sh writes it into config.toml on every boot.
+  - name: CRED_API_KEY
+    title: API key
+    description: The key callers of the API send.
+    required: true

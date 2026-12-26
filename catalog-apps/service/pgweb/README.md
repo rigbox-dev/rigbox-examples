@@ -11,11 +11,10 @@ Rigbox, pointed at any Postgres you give it.
 
 A pinned pgweb release (`0.16.2`, downloaded from GitHub releases) is frozen
 into the image once; every deploy boots from that frozen image. The connection
-string is a **secret param** — set it once with `rig app param set`, and pgweb
+string is a **secret** — export it when you deploy, and pgweb
 picks it up via `DATABASE_URL` on boot.
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   PGWEB_VERSION=0.16.2
@@ -27,33 +26,31 @@ install: |
 ```
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
-VM; `reproducible: true` is what makes `rig deploy` freeze its result.
+VM; `--strategy image` is what makes `rig deploy` freeze its result.
 
 ## External Postgres (the design choice)
 
 This example **does not bundle Postgres**. pgweb is the admin, not the database
 — bundling one in the same VM would couple them in a way real deployments
 don't. Instead, the database lives wherever yours does (managed Postgres,
-another Rigbox app, an external host), and pgweb connects to it via a secret
-`database_url` param:
+another Rigbox app, an external host), and pgweb connects to it via the
+`DATABASE_URL` secret:
 
 ```yaml
-params:
-  - key: database_url
-    type: secret
-    envVar: DATABASE_URL
+secrets:
+  - name: DATABASE_URL
 ```
 
 `pgweb` natively reads `$DATABASE_URL` at startup, so the secret flows straight
-into the connection — no config file. Leave the param blank to start without a
+into the connection — no config file. Leave it out to start without a
 connection and connect via the UI's `--sessions` mode instead.
 
 ## Reproducible deploy + the hybrid model
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (pgweb binary pinned + downloaded once), snapshots
   the rootfs as a content-addressed image, boots from it.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, the image cache is reused — no re-download, fast. Bump
   `PGWEB_VERSION` in `rig.yaml`'s `install:` to upgrade.
 
@@ -61,11 +58,11 @@ connection and connect via the UI's `--sessions` mode instead.
 
 ```bash
 cd pgweb
-rig deploy
-rig app param set database_url='postgres://user:pass@host:5432/dbname?sslmode=require'
+export DATABASE_URL='postgres://user:pass@host:5432/dbname?sslmode=require'
+rig deploy --strategy image
 ```
 
-(The param can also be set in the UI after deploy. Without it, pgweb still
+(Without it, pgweb still
 boots — the UI lets you punch in a connection manually.)
 
 ## Notes
@@ -80,4 +77,4 @@ boots — the UI lets you punch in a connection manually.)
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

@@ -2,7 +2,7 @@
 
 Standalone reproductions of every app in the [Rigbox catalog](https://docs.rigbox.dev/) — same product the catalog installs, but shipped as a regular `rig deploy`-able example you can fork, modify, and run on its own.
 
-These live in their own subtree so they don't crowd the [curated example suite](../README.md) at the repo root (todo-app, quickstart, ai-chat, bluegreen-blog, …). Each catalog app uses the same `reproducible: true` + `install:` pattern as `gitea/`, `n8n/`, `code-server/` — the install script is frozen into an image once and reused by later deploys.
+These live in their own subtree so they don't crowd the [curated example suite](../README.md) at the repo root (todo-app, quickstart, ai-chat, bluegreen-blog, …). Each catalog app but Codex is deployed with `rig deploy --strategy image`, as `gitea/` and `code-server/` are — the install script is frozen into an image once and reused by later deploys.
 
 ## Service apps — [`service/`](./service/)
 
@@ -13,7 +13,7 @@ Apps that expose a port + health probe, accessed in a browser at the workspace's
 | [`service/jupyter/`](./service/jupyter/) | **JupyterLab** | reproducible notebook server; notebooks persist under `$DATA_DIR` |
 | [`service/marimo/`](./service/marimo/) | **Marimo** | reactive (git-friendly `.py` cells) Python notebook |
 | [`service/streamlit/`](./service/streamlit/) | **Streamlit** | framework frozen in the image; edit `app.py` and redeploy without re-running pip |
-| [`service/pgweb/`](./service/pgweb/) | **pgweb** | single Go binary frontend for *any* external Postgres (secret `database_url` param) |
+| [`service/pgweb/`](./service/pgweb/) | **pgweb** | single Go binary frontend for *any* external Postgres (the `DATABASE_URL` secret) |
 | [`service/excalidraw/`](./service/excalidraw/) | **Excalidraw** | virtual whiteboard, vite-built static SPA frozen into the image |
 | [`service/filebrowser/`](./service/filebrowser/) | **File Browser** | pinned single Go binary serving `$DATA_DIR` over a web UI |
 | [`service/openterminal/`](./service/openterminal/) | **Open Terminal** | sandboxed REST API for shell + filesystem, designed for AI agents; key materialised on boot |
@@ -25,7 +25,7 @@ Apps that expose a port + health probe, accessed in a browser at the workspace's
 
 ## CLI apps — [`cli/`](./cli/)
 
-AI coding CLIs/TUIs accessed by SSHing into the workspace. Each declares `kind: cli` in `rig.yaml` — no `port`, no `start`, no `health` — so the platform doesn't expect an HTTP front door. The value is the CLI on SSH.
+AI coding CLIs/TUIs accessed by SSHing into the workspace. Each declares `kind: cli` in `rig.yaml` — no `port` and no `start`, only a `health.command` that checks the install — so the platform doesn't expect an HTTP front door. The value is the CLI on SSH.
 
 | Example | Product | One-line capability |
 |---|---|---|
@@ -38,9 +38,9 @@ AI coding CLIs/TUIs accessed by SSHing into the workspace. Each declares `kind: 
 
 ## Deploy
 
-Same as every other example in this repo:
+These install system packages, so they are built into an image:
 
 ```bash
 cd catalog-apps/<group>/<name>
-rig deploy
+rig deploy --strategy image   # cli/codex: rig deploy
 ```

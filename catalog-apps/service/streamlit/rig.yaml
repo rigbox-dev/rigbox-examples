@@ -2,13 +2,12 @@ name: streamlit
 port: 8501
 # Streamlit + pandas/altair pulled by typical apps want some headroom.
 workspace:
-  resources: { ramMb: 1024, vcpuCount: 1, diskSizeMb: 3072 }
-  deployment:
-    strategy: image
-# Freeze `pip install streamlit` into an image: `rig deploy` runs `install:`
+  cpu: 1
+  memory: 1GB
+  disk: 3GB
+# Freeze `pip install streamlit` into an image: `rig deploy --strategy image` runs `install:`
 # once in a builder VM, snapshots the rootfs, and later deploys with unchanged
 # inputs boot from the cached image and only rsync app.py.
-reproducible: true
 install: |
   set -euo pipefail
   # Install Streamlit on top of the rigbox base. The base ships Debian's
@@ -30,6 +29,6 @@ start: >-
 health:
   # Streamlit's built-in liveness probe.
   path: /_stcore/health
-  timeoutSeconds: 60
+  timeout: 60s
 env:
   DATA_DIR: /home/developer/data

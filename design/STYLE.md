@@ -67,6 +67,6 @@ provide a `prefers-color-scheme: dark` variant — don't hand-roll dark mode.
 
 Beyond looking consistent, every app's UI should make its **headline capability**
 legible at a glance — e.g. the AI chat shows the active model alias as a pill, the
-blog shows its current theme/flavor, the param-heavy app reflects its configured
+blog shows its current theme/flavor, the url shortener reflects its configured
 values, the multi-app shows which sibling it's talking to over loopback. The UI is
 the demo; surface the thing the example exists to demonstrate.

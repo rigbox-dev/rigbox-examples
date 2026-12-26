@@ -17,7 +17,7 @@ that coexist in one VM**:
   conversations here.
 - The **messaging gateway** — a separate user-bus systemd unit
   (`hermes-gateway.service`) that bridges the same agent to Telegram / Discord
-  / Slack / WhatsApp / Signal. Drop a bot token into the matching param, SSH
+  / Slack / WhatsApp / Signal. Give it a bot token as a secret, SSH
   in once to run `hermes gateway enable <platform> && systemctl --user enable
   --now hermes-gateway.service`, and the agent is reachable from that chat
   network too.
@@ -36,7 +36,6 @@ otherwise run `npm ci && npm run build` lazily on the first request and blow
 the readiness probe.
 
 ```yaml
-reproducible: true
 install: |
   set -euo pipefail
   export HERMES_HOME=/home/developer/.hermes
@@ -49,37 +48,40 @@ install: |
 
 No Dockerfile — `install:` is the same script a plain deploy would run on the
 VM (as `developer`, exactly the user the upstream installer expects);
-`reproducible: true` is what makes `rig deploy` freeze its result. It's
+`--strategy image` is what makes `rig deploy` freeze its result. It's
 idempotent: the SPA build is skipped when `web_dist/index.html` is already
 there, and the launcher shim is only rewritten when the installer truncated it.
 
 ## Reproducible deploy + the hybrid model
 
-- **First `rig deploy`**: boots a throwaway builder VM from the `base` image,
+- **First `rig deploy --strategy image`**: boots a throwaway builder VM from the `base` image,
   runs `install:` inside it (multi-minute — uv, Node 22, Playwright, the Vite
   build), snapshots the rootfs as a content-addressed image, boots the
   workspace from it.
-- **Later `rig deploy`**: if the build inputs (`install:` script, base image)
+- **Later `rig deploy --strategy image`**: if the build inputs (`install:` script, base image)
   are unchanged, it **reuses the cached image** — no re-install, fast.
 
 > This install (uv-managed CPython, a Node 22 toolchain, and the SPA build tree)
 > outgrows the 3GB default even after the cache trim. The builder takes its disk
-> from `workspace.resources.diskSizeMb`, which is `4096` here; see the repo
+> from `workspace.disk`, which is `6GB` here; see the repo
 > README.
 
 ## Deploy
 
 ```bash
-cd hermes-agent && rig deploy
+cd hermes-agent
+export CRED_DASHBOARD_PASSWORD='choose-a-password'
+export CRED_DASHBOARD_SESSION_SECRET="$(openssl rand -hex 32)"
+rig deploy --strategy image
 ```
 
 Open the dashboard at the app's private Rigbox subdomain, then sign in with
-`admin` (or your `dashboard_username` parameter) and the generated
-`dashboard_password` credential shown by Rigbox. The generated
-`dashboard_session_secret` keeps login sessions stable across redeploys.
+`admin` (or the `DASHBOARD_USERNAME` you give) and the password you exported.
+Keep both values, in `.env.local` for example: the same
+`CRED_DASHBOARD_SESSION_SECRET` keeps login sessions valid across redeploys.
 
 To bring up Telegram:
-set the `telegram_bot_token` param (`rig app param set telegram_bot_token=…`),
+export `TELEGRAM_BOT_TOKEN` and deploy again,
 SSH in once and run `hermes gateway enable telegram && systemctl --user enable
 --now hermes-gateway.service`.
 
@@ -93,7 +95,7 @@ SSH in once and run `hermes gateway enable telegram && systemctl --user enable
   preserve them, but re-imaging replaces the root filesystem.
   Back up this directory before an image deployment if it contains data you
   need to retain.
-- **Dashboard authentication.** `start.sh` hashes the generated password at
+- **Dashboard authentication.** `start.sh` hashes the password at
   startup and configures Hermes' supported username/password provider. The
   app remains private behind Rigbox authentication as well.
 - **Health probe**: `GET /api/status` is the only endpoint that doesn't require
@@ -105,4 +107,4 @@ SSH in once and run `hermes gateway enable telegram && systemctl --user enable
 
 ## Deployment strategy
 
-This example explicitly uses `workspace.deployment.strategy: image` because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.
+Deploy this example with `rig deploy --strategy image`, because its installer changes system packages, global executable paths, or shared tool configuration. The badge review shows image replacement and requires permission before replacing an existing workspace root filesystem. It is not an incremental app release. Use a dedicated workspace and back up root-filesystem development files; persistent volumes are retained. Migrating this installer to app-local releases remains separate work.

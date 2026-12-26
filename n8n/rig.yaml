@@ -6,19 +6,16 @@ port: 8080
 # Cold dependency installation and native module compilation need headroom.
 # Keep runtime data outside the retained release directories.
 workspace:
-  resources:
-    ramMb: 3072
-    vcpuCount: 2
-    # Allows three retained artifacts plus an update, including their inode usage.
-    diskSizeMb: 24576
-  deployment:
-    strategy: incremental
+  cpu: 2
+  memory: 3GB
+  # Allows three retained artifacts plus an update, including their inode usage.
+  disk: 24GB
 install: |-
   npm ci --omit=dev --no-audit --no-fund
 start: bash start.sh
 health:
   path: /healthz/readiness
-  timeoutSeconds: 120
+  timeout: 120s
 env:
   N8N_PORT: "8080"
   N8N_LISTEN_ADDRESS: 0.0.0.0

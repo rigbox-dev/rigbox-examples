@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${CRED_DASHBOARD_PASSWORD:?dashboard_password credential is required}"
-: "${CRED_DASHBOARD_SESSION_SECRET:?dashboard_session_secret credential is required}"
+: "${CRED_DASHBOARD_PASSWORD:?set the CRED_DASHBOARD_PASSWORD secret}"
+: "${CRED_DASHBOARD_SESSION_SECRET:?set the CRED_DASHBOARD_SESSION_SECRET secret}"
 
 export HERMES_DASHBOARD_BASIC_AUTH_USERNAME="${DASHBOARD_USERNAME:-admin}"
 export HERMES_DASHBOARD_BASIC_AUTH_SECRET="$CRED_DASHBOARD_SESSION_SECRET"

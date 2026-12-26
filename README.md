@@ -9,17 +9,19 @@ single root `rig.yaml` and deploys in one command from a fresh clone:
 cd <example> && rig deploy
 ```
 
+Some need `--strategy image` or a secret first. Each README gives its command.
+
 ## The suite
 
 | Example | Stack | Capability it shows |
 |---|---|---|
-| [`quickstart/`](./quickstart/) | TypeScript (Hono) | the canonical single-app `rig.yaml`, and **both** deploy sources — local rsync vs `source: { kind: git }` |
-| [`ai-chat/`](./ai-chat/) | Python · FastAPI | the **managed AI proxy** (`ai: managed: true`) + a portable model alias as a validated `select` param |
+| [`quickstart/`](./quickstart/) | TypeScript (Hono) | the smallest useful `rig.yaml`: one app |
+| [`ai-chat/`](./ai-chat/) | Python · FastAPI | the **managed AI proxy** (`ai: managed: true`) + a portable model alias, one of a list |
 | [`todo-app/`](./todo-app/) | Next.js (React/TS) + TS API | multi-app **loopback service discovery** (`dependsOn`) + public/private visibility + volume-backed SQLite |
-| [`bluegreen-blog/`](./bluegreen-blog/) | Ruby · Sinatra | **bluegreen + promote**, and theme selection via a server-validated `select` param (not a raw env var) |
-| [`webhook-receiver/`](./webhook-receiver/) | Python · Flask | `secrets:` + a server-generated `credentials:` + a `select` param for the signing algorithm |
-| [`scheduled-digest/`](./scheduled-digest/) | TypeScript | a background worker loop + `/healthz` + a `number` param for the schedule |
-| [`url-shortener/`](./url-shortener/) | Python · Django | the **full validated param set** (url/string/number/boolean/select/email/secret/textarea) + SQLite migrations |
+| [`bluegreen-blog/`](./bluegreen-blog/) | Ruby · Sinatra | **bluegreen + promote**, and a theme that is one of a list |
+| [`webhook-receiver/`](./webhook-receiver/) | Python · Flask | `secrets:` + a signing algorithm that is one of a list |
+| [`scheduled-digest/`](./scheduled-digest/) | TypeScript | a background worker loop + `/healthz` + a whole number for the schedule |
+| [`url-shortener/`](./url-shortener/) | Python · Django | **variables that describe their values** (address, pattern, number, true or false, list, email) + SQLite migrations |
 | [`markdown-notes/`](./markdown-notes/) | Python · Flask | **persistent app data** + Markdown rendering |
 | [`multi-app/`](./multi-app/) | Python | two independent HTTP services in one workspace |
 | [`mixed-app/`](./mixed-app/) | Python | an HTTP service and an executable CLI in one workspace |
@@ -28,11 +30,11 @@ Every example deploys with `rig deploy`. The manifest's explicit `workspace.depl
 
 ### Established products
 
-n8n uses release-local dependencies. Code-server and Gitea retain explicit image mode until their system-level installers are migrated. Review the strategy before connecting an existing development workspace.
+n8n uses release-local dependencies. Code-server and Gitea are deployed with `--strategy image` until their system-level installers are migrated. Review the strategy before connecting an existing development workspace.
 
 | Example | Product | What it shows |
 |---|---|---|
-| [`code-server/`](./code-server/) | **code-server** (VS Code) | run an established product via a reproducible `install:`; settings/extensions persist under `$DATA_DIR` |
+| [`code-server/`](./code-server/) | **code-server** (VS Code) | run an established product via an `install:` built into an image; settings/extensions persist under `$DATA_DIR` |
 | [`gitea/`](./gitea/) | **Gitea** (Git hosting) | a headless single-binary service (install wizard locked) with SQLite + repos under `$DATA_DIR` |
 | [`n8n/`](./n8n/) | **n8n** (workflow automation) | install pinned dependencies into app releases; workflows persist under `$RIGBOX_APP_DATA_DIR` |
 
@@ -50,11 +52,11 @@ deployment manifest.
 Standalone reproductions of every app in the [Rigbox catalog](https://docs.rigbox.dev/), kept in [`catalog-apps/`](./catalog-apps/) so they don't crowd the curated example suite. Each is a regular `rig deploy`-able example you can fork, modify, and run on its own — see [`catalog-apps/README.md`](./catalog-apps/README.md) for the full index.
 
 - [`catalog-apps/service/`](./catalog-apps/service/) — 12 examples that expose a port + health probe (jupyter, marimo, streamlit, pgweb, excalidraw, filebrowser, openterminal, firecrawl, hermes-agent, t3code, open-webui, openclaw-gateway).
-- [`catalog-apps/cli/`](./catalog-apps/cli/) — 6 SSH-first CLI examples (claude, codex, opencode, junie, kilocode, pi). Each declares `kind: cli` so there's no port, start, or health probe — the value is the CLI on SSH.
+- [`catalog-apps/cli/`](./catalog-apps/cli/) — 6 SSH-first CLI examples (claude, codex, opencode, junie, kilocode, pi). Each declares `kind: cli`, so there's no port and no start command. The value is the CLI on SSH.
 
 Single-app examples use the top-level `name`/`port`/`start`/`install`/`health`
 shape. Multi-app examples use a `workspace:` block + an `apps:` map, where each app
-carries its spec inline (`port`, `start`, `install`, `env`, `health`, `params`,
+carries its spec inline (`port`, `start`, `install`, `env`, `secrets`, `health`,
 `dependsOn`, `visibility`) plus a `path: ./dir` pointing at its code. `rig deploy`
 rsyncs and installs each app's `path` and brings them up in `dependsOn` order;
 `rig deploy --app <name>` redeploys just one.
@@ -72,16 +74,19 @@ All of them look like one product family. That comes entirely from
 - [`design/STYLE.md`](./design/STYLE.md) — the page skeleton + component rules.
 - [`design/CONTRACT.md`](./design/CONTRACT.md) — the technical contract every
   example follows (base-image runtime, the `0.0.0.0` + `/healthz` health gate, the
-  rig.yaml schema, params/secrets/credentials, `DATA_DIR` persistence).
+  `rig.yaml` shape, variables and secrets, `DATA_DIR` persistence).
 
 ## Proper primitives
 
 The point of the suite is to model the *right* primitive for each job:
 
-- **Validated config** is a `param` with a fixed option set (`type: select`), not a
-  free-form env var — the server validates it and it's live-editable with
-  `rig app param set <key>=<value>`. Fixed infra (paths, base URLs) stays in `env:`.
-- **Persistence** for incremental releases uses the managed `RIGBOX_APP_DATA_DIR` outside release directories. Image examples use their declared data paths and volume contract. Neither mode promises database rollback or automatic cross-workspace data transfer.
+- **A value someone picks** is a variable that describes itself
+  (`THEME: { title: Theme, enum: [light, dark], default: light }`). Any other value
+  is refused before the deploy starts. Fixed values (paths, base URLs) are plain
+  text under the same `env:`.
+- **A value nobody may read** is a name under `secrets:`. Its value is never in the
+  file.
+- **Persistence** for incremental releases uses the managed `RIGBOX_APP_DATA_DIR` outside release directories. Image examples use their declared data paths and volumes. Neither mode promises database rollback or automatic cross-workspace data transfer.
 - **Visibility** is declared in `rig.yaml` (`visibility: public` / `private` /
   `{ emails: [...] }`) so a redeploy keeps it — only an app's front door is public;
   siblings reach private apps over loopback via `dependsOn`.
@@ -90,11 +95,11 @@ The point of the suite is to model the *right* primitive for each job:
 
 **Incremental:** quickstart, ai-chat, todo-app, webhook-receiver, scheduled-digest, url-shortener, markdown-notes, n8n, multi-app, mixed-app, and catalog Codex use managed app releases. Source, dependencies, and service configuration are staged separately from development files. Activation briefly restarts services on the same ports. Retained releases support app rollback; persistent data and database migrations are not rolled back.
 
-**Image:** bluegreen-blog, code-server, Gitea, and the remaining catalog examples explicitly retain `workspace.deployment.strategy: image`. They install OS packages or write global tool configuration. Connecting one to an existing workspace requires replacement review; do not assume arbitrary root files survive. These examples are not silently converted to app releases.
+**Image:** bluegreen-blog, code-server, Gitea, and the remaining catalog examples need `rig deploy --strategy image`. They install OS packages or write global tool configuration. Connecting one to an existing workspace requires replacement review; do not assume arbitrary root files survive. These examples are not silently converted to app releases.
 
-First installations still take time for upstream downloads and builds. Resource requirements apply to the target workspace for incremental installation and to the isolated builder for image mode. Installing a dependency is distinct from building a workspace image.
+First installations still take time for upstream downloads and builds. `workspace.cpu`, `memory` and `disk` apply to the target workspace for incremental installation and to the isolated builder for image mode. Installing a dependency is distinct from building a workspace image.
 
-Existing image connections retain their strategy. Changing the manifest does not automatically adopt apps or migrate data; ownership and data handoff require explicit review. Blue-green remains an independent advanced workflow, not a stage in ordinary app deployment.
+Existing image connections keep their strategy. Changing `rig.yaml` does not automatically adopt apps or migrate data; ownership and data handoff require explicit review. Blue-green remains an independent advanced workflow, not a stage in ordinary app deployment.
 
 ## Layout convention
 
@@ -107,7 +112,7 @@ single-app-example/
 └── README.md         # what it is + what to look at after deploy
 
 multi-app-example/
-├── rig.yaml          # workspace: block + apps: map (every app spec inline)
+├── rig.yaml          # name, workspace: and an apps: map (every app inline)
 ├── <app-name>/       # one dir per app — code only, no per-app manifest
 └── README.md
 ```
@@ -119,13 +124,12 @@ demonstrates, the deploy command, what to look at afterward, and any required en
 
 ## Requirements
 
-The browser deploy button uses Rigbox's managed deployment client. Local incremental
-deployments require the 0.13 release line; 0.12 does not understand the app-release
-strategy. Until 0.13 is promoted to stable, select the published release candidate:
+These files use the `rig.yaml` structure of the CLI release after 0.16.0. Rig 0.16.0
+and older refuse them.
 
 ```bash
-rig update --version v0.13.0-rc.3
-rig --version
+rig update
+rig validate
 ```
 
 Existing forks and deployment branches keep their current manifests. Merge these

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Boot Firecrawl: ensure postgres-17 + redis + rabbitmq are running, ensure
 # the firecrawl role + DB + nuq schema exist (first boot only), materialize
-# .firecrawl/.env from the rigbox-generated credentials + user params, then
+# .firecrawl/.env from the secrets and variables in rig.yaml, then
 # exec the firecrawl api harness.
 #
 # rig.yaml's `install:` bakes the firecrawl source + node_modules + chromium
@@ -38,7 +38,7 @@ done
 # Ensure the firecrawl role + DB exist. Idempotent: ALTER ROLE the password
 # every boot so a rotated CRED_POSTGRES_PASSWORD takes effect immediately.
 # ---------------------------------------------------------------------------
-: "${CRED_POSTGRES_PASSWORD:?CRED_POSTGRES_PASSWORD must be set — declare credentials.postgres_password in rig.yaml}"
+: "${CRED_POSTGRES_PASSWORD:?CRED_POSTGRES_PASSWORD must be set}"
 : "${CRED_BULL_AUTH_KEY:?CRED_BULL_AUTH_KEY must be set}"
 : "${CRED_API_KEY:?CRED_API_KEY must be set}"
 
@@ -80,8 +80,8 @@ if [ "$NUQ_LOADED" != "1" ]; then
 fi
 
 # ---------------------------------------------------------------------------
-# Materialize .firecrawl/.env from credentials + params. Written every boot
-# so rotated credentials and patched params take effect.
+# Materialize .firecrawl/.env from secrets + variables. Written every boot
+# so changed values take effect.
 # ---------------------------------------------------------------------------
 mkdir -p "$ENV_DIR"
 sudo chown developer:developer "$ENV_DIR"

@@ -9,11 +9,11 @@ serves an HTTP status page plus `/healthz` on `0.0.0.0:8080`.
 ## The capability this demonstrates
 
 **A long-lived background worker whose `/healthz` stays green, configured by a
-validated number param.** Every `INTERVAL_MINUTES` the worker appends a digest entry
+validated whole number.** Every `INTERVAL_MINUTES` the worker appends a digest entry
 (timestamp + a computed summary) to a log file at `$DATA_DIR/digest.log`. That log
 lives under the managed `RIGBOX_APP_DATA_DIR`, so the digest history **survives
 redeploys** even though the synced app directory is wiped each time. The interval is
-set through a server-validated `number` param, live-editable without a code change.
+the variable `INTERVAL_MINUTES`, which takes a whole number and nothing else.
 
 ## Deploy
 
@@ -31,10 +31,11 @@ dependencies), so the build is fast.
   most recent ~10 digest entries read back from the log file.
 - Hit `GET /healthz` — returns `200` with JSON describing the last run
   (`runCount`, `lastRunAt`, `lastSummary`, `nextRunInSeconds`).
-- Flip the schedule live without redeploying:
+- Change the schedule in `rig.yaml`, then `rig deploy`:
 
-  ```bash
-  rig app param set interval_minutes=1
+  ```yaml
+  workspace:
+    env: { INTERVAL_MINUTES: "1" }
   ```
 
   After the worker restarts it appends a new entry every minute; older entries from
@@ -45,10 +46,10 @@ dependencies), so the build is fast.
 - `worker.ts` — the whole app: interval loop + HTTP server (status page + `/healthz`).
 - `static/tokens.css` — byte-for-byte copy of the shared design tokens, served at
   `/tokens.css`.
-- `rig.yaml` — single-app manifest with the `interval_minutes` number param.
+- `rig.yaml` — single-app manifest with the `INTERVAL_MINUTES` variable.
 
 ## Persistent app releases
 
-The manifest uses `workspace.deployment.strategy: incremental`. Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
+`rig deploy` uses app releases, the default (`--strategy incremental`). Deployment stages app files separately from your editable checkout, then briefly restarts affected services on their original ports. The workspace, SSH sessions, and unrelated files stay in place. App rollback restores a retained release, not database contents or external side effects.
 
 Persistent application data now uses `RIGBOX_APP_DATA_DIR`, managed separately from release files. Existing data at `/home/developer/data` requires an explicit migration; it is not automatically moved or overwritten.

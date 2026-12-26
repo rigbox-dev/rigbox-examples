@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${CRED_ADMIN_PASSWORD:?admin_password credential is required}"
+: "${CRED_ADMIN_PASSWORD:?set the CRED_ADMIN_PASSWORD secret}"
 export WEBUI_ADMIN_EMAIL="${WEBUI_ADMIN_EMAIL:-admin@example.com}"
 export WEBUI_ADMIN_PASSWORD="$CRED_ADMIN_PASSWORD"
 unset CRED_ADMIN_PASSWORD
