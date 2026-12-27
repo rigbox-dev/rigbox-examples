@@ -12,11 +12,11 @@ shared example design language.
 
 `rig deploy` uses app releases, the default. n8n 2.22.6 is pinned in `package.json` and its lockfile. Dependencies install without sudo or a global npm install. `dependencyOutputs: [node_modules]` freezes the installed modules into a retained dependency environment; source-only releases share that environment instead of copying all its files. The workspace and SSH sessions remain in place when the app updates.
 
-`start.sh` puts n8n user data in Rigbox's persistent `RIGBOX_APP_DATA_DIR`, outside the release directory. The default allocation is 3GiB RAM, 2 vCPUs, and 24GiB disk. A measured Linux installation occupies about 2.9GiB and 318,000 filesystem entries per distinct dependency version, plus roughly 0.7GiB for installation caches. The disk allowance provides both bytes and inodes for three retained dependency versions, a staged update with changed dependencies, the base system, and runtime data; available bytes alone are insufficient when the filesystem runs out of inodes. Monitor free space as workflows and execution history grow. Cold dependency installation can take several minutes, including native module compilation; unchanged dependencies are reused on subsequent code updates. App rollback does not reverse n8n database migrations. Existing image-based deployments need a separate reviewed migration and data handoff; this manifest does not automatically import `/home/developer/data`.
+`start.sh` puts n8n user data in Rigbox's persistent `RIGBOX_APP_DATA_DIR`, outside the release directory. The default allocation is 3GiB RAM, 2 vCPUs, and 24GiB disk. A measured Linux installation occupies about 2.9GiB and 318,000 filesystem entries per distinct dependency version, plus roughly 0.7GiB for installation caches. The disk allowance provides both bytes and inodes for three retained dependency versions, a staged update with changed dependencies, the base system, and runtime data; available bytes alone are insufficient when the filesystem runs out of inodes. Monitor free space as workflows and execution history grow. Cold dependency installation can take several minutes, including native module compilation; unchanged dependencies are reused on subsequent code updates. App rollback does not reverse n8n database migrations.
 
 ## Deploy and verify
 
-Use the badge above, or use a CLI from the 0.13 release line (see the root requirements).
+Use the badge above, or the [CLI](https://docs.rigbox.dev/guides/install-cli).
 
 ```bash
 cd n8n && rig deploy

@@ -4,7 +4,7 @@ This example runs a small local HTTP service through a Rigbox HTTPS tunnel.
 It uses Python's standard library,
 binds only `127.0.0.1`, and has no deployment manifest or dependencies to install.
 
-Use the signed CLI 0.13.1 or later. The tunnel URL uses HTTPS under `rigbox.link`.
+[Install the CLI](https://docs.rigbox.dev/guides/install-cli) first. The tunnel URL uses HTTPS under `rigbox.link`.
 Running the Python demo alone stays on loopback; starting the tunnel exposes
 the service to the visitors you admit.
 
@@ -51,16 +51,15 @@ entry. Rigbox then checks support for its protected access cookies and Fetch
 Metadata headers before the app receives a request. This does not isolate the
 app's cookies from other tunnels.
 
-For native HTTP against a Public tunnel, set the printed URL explicitly:
+A public tunnel takes webhooks and API clients directly. Set the printed URL:
 
 ```bash
-curl -H 'X-Rigbox-Tunnel-Client: native' "$TUNNEL_URL/healthz"
+curl "$TUNNEL_URL/healthz"
 ```
 
-The intent header is removed before reaching the demo and does not authenticate
-the caller. Do not send Origin or Fetch Metadata headers in this native mode.
-Webhook providers unable to set the intent header and native WebSockets are
-unsupported. Private and privileged tunnels require browser entry and sign-in.
+Anyone can call it, so check callers in your app. Such a call sends no Origin or
+Fetch Metadata headers. Native WebSockets are unsupported. Private and invited
+tunnels require browser entry and sign-in.
 
 Unattended use requires `--acknowledge-exposure`; public use additionally requires
 `--acknowledge-public`. Those flags accept the risks explained below.
@@ -75,7 +74,7 @@ parent-domain cookies that interfere with your app's cookies. Accept that
 limitation before sharing an app. Keep the app's own authentication,
 authorization, CSRF protection, and exact-origin checks enabled. Use host-only
 session cookies, preferably with the `__Host-` prefix; these precautions do not
-give each tunnel a separate browser site. Private and privileged access do not
+give each tunnel a separate browser site. Private and invited access do not
 replace the app's security checks.
 
 For a separate static-file experiment, use a dedicated directory containing only

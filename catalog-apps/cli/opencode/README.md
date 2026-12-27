@@ -86,7 +86,7 @@ default).
 - **No public UI.** `kind: cli` means there's no HTTP front door at all — the
   workspace is reachable only via SSH on the rigbox gateway.
 - **Stack:** Go binary from the upstream installer; the `~/.opencode/bin`
-  path (and the legacy `~/.local/bin` fallback) are both pre-added to PATH so
+  path and `~/.local/bin` are both pre-added to PATH so
   the binary is reachable from any login shell.
 
 ## Deployment strategy

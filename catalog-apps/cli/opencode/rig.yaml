@@ -13,8 +13,8 @@ workspace:
 install: |
   set -euo pipefail
   # OpenCode (https://opencode.ai) is a Go-based TUI agent — the installer
-  # drops a single static binary at $HOME/.opencode/bin/opencode (earlier
-  # releases used $HOME/.local/bin). We accept either, then symlink whichever
+  # drops a single static binary at $HOME/.opencode/bin/opencode (or
+  # $HOME/.local/bin). We accept either, then symlink whichever
   # exists to /usr/local/bin so it's on the standard SSH PATH.
   #
   # The install mirrors the catalog's opencode/install.sh so this image and the
@@ -39,7 +39,7 @@ install: |
   # pointed at the workspace's managed AI proxy), so no env translation is needed
   # here. This script only ensures the opencode binary is on PATH for
   # non-interactive login shells (catalog scripts, sshd ForceCommand, ...): the
-  # upstream installer drops it at ~/.opencode/bin (or, on older releases,
+  # upstream installer drops it at ~/.opencode/bin (or
   # ~/.local/bin) and only patches per-user rc files.
   for _rb_bin in "${HOME:-/home/developer}/.opencode/bin" "${HOME:-/home/developer}/.local/bin"; do
     if [ -d "$_rb_bin" ]; then

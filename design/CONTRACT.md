@@ -92,7 +92,7 @@ App-release install/build scripts execute in a managed release directory under a
 
 Services run under their managed identity. `RIGBOX_APP_DATA_DIR` names persistent app data outside the release. Use `executables` to export named CLI commands from release-relative files; Rigbox owns the launcher registration and preserves the SSH user's invoking directory and arguments. Do not install custom symlinks in `/usr/local/bin` from repository scripts.
 
-Image examples keep their reviewed installer contract and root-filesystem replacement consent. Keep `--strategy image` in the README until global installation assumptions have been migrated and tested, and list the example in `scripts/validate_deployments.py` once it no longer needs it. Both paths run repository scripts inside isolated guests, never on the control-plane host.
+An image deployment replaces the workspace's root filesystem and asks for consent. An example that needs it says `--strategy image` in its README; one that doesn't is listed in `scripts/validate_deployments.py`. Both paths run repository scripts inside isolated guests, never on the control-plane host.
 
 App releases preserve workspace identity and SSH sessions. Activation briefly restarts affected services; app rollback restores code/configuration, not databases or external state. Blue-green and workspace promotion are separate advanced operations.
 
@@ -126,7 +126,7 @@ env:
   SLUG: { title: Slug, pattern: "^[a-z0-9-]{3,32}$", default: my-site }
 ```
 
-Give each a `default`: a deploy can't ask for a missing one yet. The app always gets
+Give each a `default`: a deploy into a workspace doesn't ask for a missing one. The app always gets
 text (`60`, `true`). To change a value in your workspace, write it under
 `workspace.env`.
 
@@ -135,8 +135,8 @@ text (`60`, `true`). To change a value in your workspace, write it under
 - `secrets: [API_KEY]` — a name whose value comes from your shell or a `.env` file
   when you deploy. Never write the value in the file.
 - `{ name: API_KEY, required: true }` — a deploy without a value is refused.
-- `generate: true` isn't available yet, so examples ask for a value you make, with
-  `openssl rand -hex 32` for instance.
+- `generate: true` isn't available in a workspace yet, so examples ask for a value you
+  make, with `openssl rand -hex 32` for instance.
 
 ## Design integration per stack
 

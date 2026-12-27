@@ -15,7 +15,7 @@ install: |
   # Kilo Code's CLI. @kilocode/cli is a multi-provider AI coding agent — 100+
   # providers behind one binary, OpenRouter included. The base image already
   # points npm's global prefix at ~/.npm-global, so the install lands at
-  # ~/.npm-global/bin/kilocode (older releases used `kilo`). We symlink
+  # ~/.npm-global/bin/kilocode (or `kilo`). We symlink
   # whichever exists to /usr/local/bin so it's on the standard SSH PATH.
   #
   # The install mirrors the catalog's kilocode/install.sh so this image and the
@@ -32,20 +32,19 @@ install: |
 
   # 2. Force the configured provider active at every shell start (KILO_PROVIDER=
   #    openai-compatible). The provider's base URL, key, and model live in the
-  #    config written in step 3 — Kilo CLI 1.0 (an OpenCode fork) configures
-  #    providers in a file, not via the pre-1.0 KILO_* env vars.
+  #    config written in step 3 — Kilo CLI (an OpenCode fork) configures
+  #    providers in a file, not env vars.
   sudo tee /etc/profile.d/kilocode-routing.sh >/dev/null <<'EOF'
-  # Managed by rigbox-examples (kilocode). Kilo CLI 1.0 is an OpenCode fork: the
+  # Managed by rigbox-examples (kilocode). Kilo CLI is an OpenCode fork: the
   # provider, base URL, key, and model all live in
   # ~/.config/kilo/opencode.json (an openai-compatible provider pointed at the
-  # workspace's managed AI proxy). The pre-1.0 KILO_PROVIDER_TYPE /
-  # KILO_OPEN_ROUTER_API_KEY env vars no longer exist. We force the configured
+  # workspace's managed AI proxy). We force the configured
   # provider active so a stray interactive selection can't shadow it.
   export KILO_PROVIDER="openai-compatible"
   EOF
   sudo chmod 644 /etc/profile.d/kilocode-routing.sh
 
-  # 3. Write the managed-AI provider config (Kilo CLI 1.0 = OpenCode fork): an
+  # 3. Write the managed-AI provider config (Kilo CLI = OpenCode fork): an
   #    openai-compatible provider pointed at the managed AI proxy, so `kilocode`
   #    works on first SSH with no key to set. Owned by developer so the CLI can
   #    read it (and cache beside it).
@@ -72,7 +71,7 @@ install: |
   }
   EOF
 # Opt into the Rigbox managed AI proxy — no OpenRouter key to set, so deploying
-# this example is never blocked on a local secret. Kilo CLI 1.0 is an OpenCode
+# this example is never blocked on a local secret. Kilo CLI is an OpenCode
 # fork; `install:` writes an ~/.config/kilo/opencode.json that registers an
 # openai-compatible provider pointed at the managed proxy, so `kilocode` works
 # on first SSH.

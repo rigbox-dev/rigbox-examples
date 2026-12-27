@@ -99,8 +99,7 @@ const config = {
   env,
   agents: {
     defaults: {
-      // OpenClaw v2026.4.29+ expects "provider/model" here and rejects the
-      // legacy `models.default = { provider, model }` shape.
+      // OpenClaw expects "provider/model" here.
       model: `${modelProvider}/${modelName}`,
       systemPromptOverride: process.env.OPENCLAW_SYSTEM_PROMPT || "You are a helpful AI assistant.",
     },

@@ -13,4 +13,4 @@ Then SSH into the workspace and run `codex` from your development checkout. Rigb
 
 There is no HTTP port or preview URL. Activating another release changes subsequent CLI invocations; an already-running command keeps its current process. App rollback switches the registered entrypoint to a retained release. Your development files and SSH session remain in place.
 
-This manifest explicitly selects incremental deployment. Existing image-based installations require reviewed ownership migration; they are not silently adopted or overwritten.
+`rig deploy` makes an app release of it.

@@ -26,11 +26,11 @@ Some need `--strategy image` or a secret first. Each README gives its command.
 | [`multi-app/`](./multi-app/) | Python | two independent HTTP services in one workspace |
 | [`mixed-app/`](./mixed-app/) | Python | an HTTP service and an executable CLI in one workspace |
 
-Every example deploys with `rig deploy`. The manifest's explicit `workspace.deployment.strategy` selects **incremental app releases** or the advanced **image replacement** path. Incremental releases preserve the workspace and SSH sessions; only affected services restart.
+`rig deploy` makes **incremental app releases**; `rig deploy --strategy image` builds the example into a **workspace image**. Incremental releases preserve the workspace and SSH sessions; only affected services restart.
 
 ### Established products
 
-n8n uses release-local dependencies. Code-server and Gitea are deployed with `--strategy image` until their system-level installers are migrated. Review the strategy before connecting an existing development workspace.
+n8n uses release-local dependencies. Code-server and Gitea install system packages, so they are deployed with `--strategy image`. Review the strategy before connecting an existing development workspace.
 
 | Example | Product | What it shows |
 |---|---|---|
@@ -42,7 +42,7 @@ n8n uses release-local dependencies. Code-server and Gitea are deployed with `--
 
 [`local-tunnel/`](./local-tunnel/) demonstrates `rig tunnel --port 3000` with a
 small Python service bound to loopback and an HTTPS URL under `rigbox.link`.
-Use the signed CLI 0.13.1 or later. Start privately and review the whole-app
+[Install the CLI](https://docs.rigbox.dev/guides/install-cli) first. Start privately and review the whole-app
 exposure warning and shared browser-site limitation before sharing. Other tunnels
 can interfere with app cookies set for the parent domain. The example has no
 deployment manifest.
@@ -95,11 +95,11 @@ The point of the suite is to model the *right* primitive for each job:
 
 **Incremental:** quickstart, ai-chat, todo-app, webhook-receiver, scheduled-digest, url-shortener, markdown-notes, n8n, multi-app, mixed-app, and catalog Codex use managed app releases. Source, dependencies, and service configuration are staged separately from development files. Activation briefly restarts services on the same ports. Retained releases support app rollback; persistent data and database migrations are not rolled back.
 
-**Image:** bluegreen-blog, code-server, Gitea, and the remaining catalog examples need `rig deploy --strategy image`. They install OS packages or write global tool configuration. Connecting one to an existing workspace requires replacement review; do not assume arbitrary root files survive. These examples are not silently converted to app releases.
+**Image:** bluegreen-blog, code-server, Gitea, and the remaining catalog examples need `rig deploy --strategy image`. They install OS packages or write global tool configuration. Connecting one to an existing workspace requires replacement review; do not assume arbitrary root files survive.
 
-First installations still take time for upstream downloads and builds. `workspace.cpu`, `memory` and `disk` apply to the target workspace for incremental installation and to the isolated builder for image mode. Installing a dependency is distinct from building a workspace image.
+First installations take time for upstream downloads and builds. `workspace.cpu`, `memory` and `disk` apply to the target workspace for incremental installation and to the isolated builder for image mode. Installing a dependency is distinct from building a workspace image.
 
-Existing image connections keep their strategy. Changing `rig.yaml` does not automatically adopt apps or migrate data; ownership and data handoff require explicit review. Blue-green remains an independent advanced workflow, not a stage in ordinary app deployment.
+A GitHub connection's strategy is chosen in the console, not in `rig.yaml`. Blue-green is an independent advanced workflow, not a stage in ordinary app deployment.
 
 ## Layout convention
 
@@ -124,18 +124,13 @@ demonstrates, the deploy command, what to look at afterward, and any required en
 
 ## Requirements
 
-These files use the `rig.yaml` structure of the CLI release after 0.16.0. Rig 0.16.0
-and older refuse them.
+[Install the CLI](https://docs.rigbox.dev/guides/install-cli) and sign in. `rig validate` checks an example's
+`rig.yaml` without deploying it.
 
 ```bash
-rig update
+rig login
 rig validate
 ```
-
-Existing forks and deployment branches keep their current manifests. Merge these
-example changes into the branch you deploy when ready. Switching an existing
-image deployment to app releases requires reviewing ownership and persistent data;
-changing the example does not automatically migrate an existing workspace.
 
 ## Deploy from your browser
 
