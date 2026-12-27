@@ -1,72 +1,30 @@
 name: url-shortener
-
-workspace:
-  image: base
-  cpu: 1
-  memory: 1536MB
-  disk: 3GB
-
-apps:
-  web:
-    path: .
-    port: 5100
-    visibility: public
-    env:
-      # A fixed value.
-      DJANGO_SETTINGS_MODULE: config.settings
-      # An http or https address.
-      DEFAULT_REDIRECT_URL:
-        title: Default redirect URL
-        description: Where unknown short codes send visitors.
-        format: uri
-        default: https://rigbox.dev
-      # Text that matches a pattern.
-      SITE_NAME:
-        title: Site name
-        description: Shown in the header and page title.
-        pattern: "^[A-Za-z0-9 ]{2,32}$"
-        default: Tiny Links
-      # A whole number.
-      MAX_LINKS:
-        title: Max links
-        description: Upper bound on stored short links.
-        type: integer
-        minimum: 0
-        default: 100
-      # true or false.
-      REQUIRE_HTTPS:
-        title: Require HTTPS targets
-        description: Reject http:// targets when on.
-        type: boolean
-        default: false
-      # One of a list.
-      ID_STRATEGY:
-        title: Short code strategy
-        description: How new short codes are generated. random is 6 characters, sequential is 0001, 0002 and so on.
-        enum: [random, sequential]
-        default: random
-      # An email address.
-      ADMIN_EMAIL:
-        title: Admin email
-        description: Contact address for this instance.
-        format: email
-        default: admin@example.com
-      # Any text.
-      WELCOME_MESSAGE:
-        title: Welcome message
-        description: Intro copy shown above the form.
-        default: Paste a long URL and get a short code. Links persist across redeploys.
-    # A value nobody may read is a secret, never a variable.
-    secrets:
-      - name: ADMIN_TOKEN
-        title: Admin token
-        description: Opaque token gating future admin actions.
-    install: |
-      python3 -m venv --copies .venv
-      .venv/bin/python -m pip install -r requirements.txt
-    start: bash start.sh
-    health:
-      path: /healthz
-      timeout: 60s
-    dependencyInputs:
-      - requirements.txt
+port: 5100
+visibility: public
+install: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+start: .venv/bin/python manage.py migrate && exec .venv/bin/gunicorn --bind 0.0.0.0:5100 config.wsgi
+volumes:
+  data: { path: /home/developer/data, size: 1GB }
+env:
+  SITE_NAME:
+    title: Site name
+    pattern: "^[A-Za-z0-9 ]{2,32}$"
+    default: Tiny Links
+  MAX_LINKS:
+    title: Most links it keeps
+    type: integer
+    minimum: 1
+    default: 100
+  ID_STRATEGY:
+    title: Short codes
+    description: random is 6 characters, sequential is 0001, 0002 and so on.
+    enum: [random, sequential]
+    default: random
+  REQUIRE_HTTPS:
+    title: Take only https links
+    type: boolean
+    default: false
+  DEFAULT_REDIRECT_URL:
+    title: Where an unknown code goes
+    format: uri
+    default: https://rigbox.dev

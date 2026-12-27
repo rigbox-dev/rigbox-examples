@@ -1,98 +1,37 @@
-import os
 import sqlite3
-from datetime import datetime, timezone
 
-import markdown
-from flask import Flask, g, redirect, render_template, request, url_for
-from markupsafe import Markup
-from pygments.formatters import HtmlFormatter
+from flask import Flask, redirect, render_template, request
+from markdown import Markdown
 
-PORT = int(os.environ.get("PORT", "8080"))
-# DATA_DIR lives outside the rsync zone, so the SQLite DB survives every redeploy.
-DATA_DIR = os.environ.get("DATA_DIR", os.environ.get("RIGBOX_APP_DATA_DIR", "./data"))
-DB_PATH = os.path.join(DATA_DIR, "markdown-notes.db")
-
-# codehilite + fenced_code turn ```lang blocks into Pygments-classed HTML; we ship
-# the matching stylesheet (below) so those classes actually render.
-MD_EXTENSIONS = ["fenced_code", "codehilite", "tables", "sane_lists"]
-PYGMENTS_CSS = HtmlFormatter().get_style_defs(".codehilite")
+# On the volume in rig.yaml, so a deploy leaves it alone.
+DATABASE = "/home/developer/data/notes.db"
 
 app = Flask(__name__)
 
 
-def db():
-    # One connection per request; Flask tears it down in close_db.
-    if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH)
-        g.db.row_factory = sqlite3.Row
-    return g.db
+def query(sql, *values):
+    with sqlite3.connect(DATABASE) as db:
+        return db.execute(sql, values).fetchall()
 
 
-@app.teardown_appcontext
-def close_db(_exc):
-    conn = g.pop("db", None)
-    if conn is not None:
-        conn.close()
+query("CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT)")
 
 
-def init_db():
-    # mkdir because a fresh workspace won't have DATA_DIR yet.
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS notes (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                title      TEXT NOT NULL,
-                body       TEXT NOT NULL,
-                created_at TEXT NOT NULL
-            )
-            """
-        )
-
-
-def render_markdown(text: str) -> Markup:
-    # New converter per call so codehilite state doesn't leak between notes.
-    html = markdown.markdown(text, extensions=MD_EXTENSIONS)
-    return Markup(html)
-
-
-@app.get("/healthz")
-def healthz():
-    return {"ok": True}
+def to_html(body):
+    converter = Markdown(extensions=["fenced_code"])
+    # HTML in a note is shown as text.
+    converter.preprocessors.deregister("html_block")
+    converter.inlinePatterns.deregister("html")
+    return converter.convert(body)
 
 
 @app.get("/")
-def index():
-    rows = db().execute(
-        "SELECT id, title, body, created_at FROM notes ORDER BY id DESC"
-    ).fetchall()
-    notes = [
-        {
-            "title": r["title"],
-            "html": render_markdown(r["body"]),
-            "created_at": r["created_at"],
-        }
-        for r in rows
-    ]
-    return render_template("index.html", notes=notes, pygments_css=PYGMENTS_CSS)
+def show():
+    rows = query("SELECT body FROM notes ORDER BY id DESC")
+    return render_template("index.html", notes=[to_html(body) for (body,) in rows])
 
 
-@app.post("/notes")
-def create_note():
-    title = (request.form.get("title") or "Untitled").strip() or "Untitled"
-    body = request.form.get("body") or ""
-    conn = db()
-    conn.execute(
-        "INSERT INTO notes (title, body, created_at) VALUES (?, ?, ?)",
-        (title, body, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")),
-    )
-    conn.commit()
-    return redirect(url_for("index"))
-
-
-# Initialize at import so it runs under gunicorn (which never executes __main__).
-init_db()
-
-if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=PORT)
+@app.post("/")
+def save():
+    query("INSERT INTO notes (body) VALUES (?)", request.form["body"])
+    return redirect("/")

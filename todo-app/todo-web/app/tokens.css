@@ -1,7 +1,4 @@
-/* Rigbox examples — shared design language.
- * One identity across every example, whatever the stack. Copy/serve this file
- * verbatim and use the rb-* classes; do NOT fork the tokens. See STYLE.md.
- * Light by default, dark-aware via prefers-color-scheme. */
+/* The page's look: light by default, dark when the system is. */
 
 :root {
   --rb-bg: #fbfcfd;
@@ -14,13 +11,11 @@
   --rb-accent-ink: #ffffff;
   --rb-accent-soft: #eeeefb;
   --rb-ok: #2fb344;
-  --rb-warn: #e8a33d;
   --rb-danger: #e5484d;
 
   --rb-radius: 12px;
   --rb-radius-sm: 8px;
   --rb-shadow: 0 1px 2px rgba(16, 18, 24, .05), 0 8px 24px rgba(16, 18, 24, .05);
-  --rb-shadow-sm: 0 1px 2px rgba(16, 18, 24, .06);
 
   --rb-s1: 4px; --rb-s2: 8px; --rb-s3: 12px; --rb-s4: 16px;
   --rb-s5: 24px; --rb-s6: 32px; --rb-s7: 48px;
@@ -67,7 +62,6 @@ h2 { font-size: 1.15rem; }
 p { margin: 0 0 var(--rb-s3); }
 
 .rb-container { max-width: var(--rb-w-content); margin: 0 auto; padding: var(--rb-s5) var(--rb-s4) var(--rb-s7); }
-.rb-container.rb-wide { max-width: var(--rb-w-wide); }
 
 .rb-header {
   display: flex; align-items: center; justify-content: space-between;
@@ -77,7 +71,6 @@ p { margin: 0 0 var(--rb-s3); }
 }
 .rb-header h1, .rb-header .rb-title { font-size: 1.05rem; margin: 0; font-weight: 600; }
 
-/* "Rigbox" badge — appears in every app's header. */
 .rb-badge {
   display: inline-flex; align-items: center; gap: 6px;
   font-size: .8rem; color: var(--rb-muted);
@@ -114,19 +107,16 @@ p { margin: 0 0 var(--rb-s3); }
 .rb-btn-ghost { background: var(--rb-surface); color: var(--rb-ink); border-color: var(--rb-border); }
 .rb-btn-ghost:hover { background: var(--rb-surface-2); filter: none; }
 
-.rb-input, .rb-textarea, .rb-select {
+.rb-input {
   width: 100%; font: inherit; color: var(--rb-ink);
   background: var(--rb-surface); border: 1px solid var(--rb-border);
   border-radius: var(--rb-radius-sm); padding: 9px 12px;
 }
-.rb-input:focus, .rb-textarea:focus, .rb-select:focus {
+.rb-input:focus {
   outline: none; border-color: var(--rb-accent);
   box-shadow: 0 0 0 3px var(--rb-accent-soft);
 }
-.rb-textarea { min-height: 96px; resize: vertical; }
 
-.rb-field { margin-bottom: var(--rb-s4); }
-.rb-label { display: block; font-weight: 550; font-size: .9rem; margin-bottom: var(--rb-s1); }
 .rb-hint { color: var(--rb-muted); font-size: .82rem; margin-top: var(--rb-s1); }
 
 .rb-pill {
@@ -138,7 +128,6 @@ p { margin: 0 0 var(--rb-s3); }
 }
 .rb-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .rb-pill-ok { color: var(--rb-ok); }
-.rb-pill-warn { color: var(--rb-warn); }
 .rb-pill-danger { color: var(--rb-danger); }
 
 .rb-muted { color: var(--rb-muted); }

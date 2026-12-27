@@ -4,7 +4,7 @@ import "./app.css";
 
 export const metadata: Metadata = {
   title: "Todo · Rigbox example",
-  description: "A to-do list SPA backed by a private API over loopback.",
+  description: "A to-do list SPA backed by a private API.",
 };
 
 export default function RootLayout({

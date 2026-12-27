@@ -10,7 +10,7 @@
   background: var(--rb-surface);
 }
 .todo-item + .todo-item { margin-top: var(--rb-s2); }
-.todo-item .todo-title { flex: 1; }
+.todo-item .todo-title { flex: 1; overflow-wrap: anywhere; }
 .todo-item.is-done .todo-title { color: var(--rb-muted); text-decoration: line-through; }
 
 .todo-check {
@@ -27,4 +27,4 @@
 }
 
 .todo-empty { padding: var(--rb-s5); text-align: center; }
-.loopback-note { margin-top: var(--rb-s2); }
+.api-note { margin-top: var(--rb-s2); }

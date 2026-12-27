@@ -1,11 +1,7 @@
 import Database from "better-sqlite3";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 
-const DATA_DIR = process.env.DATA_DIR || process.env.RIGBOX_APP_DATA_DIR || "./data";
-mkdirSync(DATA_DIR, { recursive: true });
-
-const db = new Database(join(DATA_DIR, "todos.db"));
+// On the volume in rig.yaml, so a deploy leaves it alone.
+const db = new Database("/home/developer/data/todos.db");
 db.pragma("journal_mode = WAL");
 
 db.exec(`
@@ -27,10 +23,8 @@ export type Todo = {
 type Row = { id: number; title: string; done: number; created_at: string };
 const toTodo = (r: Row): Todo => ({ ...r, done: r.done === 1 });
 
-const LIST_LIMIT = Math.max(1, Number(process.env.LIST_LIMIT) || 50);
-
 const listStmt = db.prepare(
-  "SELECT * FROM todos ORDER BY done ASC, id DESC LIMIT ?",
+  "SELECT * FROM todos ORDER BY done ASC, id DESC LIMIT 50",
 );
 const insertStmt = db.prepare("INSERT INTO todos (title) VALUES (?)");
 const getStmt = db.prepare("SELECT * FROM todos WHERE id = ?");
@@ -38,7 +32,7 @@ const toggleStmt = db.prepare("UPDATE todos SET done = NOT done WHERE id = ?");
 const deleteStmt = db.prepare("DELETE FROM todos WHERE id = ?");
 
 export const listTodos = (): Todo[] =>
-  (listStmt.all(LIST_LIMIT) as Row[]).map(toTodo);
+  (listStmt.all() as Row[]).map(toTodo);
 
 export const createTodo = (title: string): Todo => {
   const info = insertStmt.run(title);

@@ -7,13 +7,13 @@
     "start": "tsx src/server.ts"
   },
   "dependencies": {
-    "@hono/node-server": "1.13.7",
-    "better-sqlite3": "11.7.0",
-    "hono": "4.6.14"
+    "@hono/node-server": "2.2.0",
+    "better-sqlite3": "12.11.1",
+    "hono": "4.13.28"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "7.6.12",
-    "@types/node": "22.10.2",
-    "tsx": "4.19.2"
+    "@types/better-sqlite3": "7.6.13",
+    "@types/node": "22.20.8",
+    "tsx": "4.23.16"
   }
 }

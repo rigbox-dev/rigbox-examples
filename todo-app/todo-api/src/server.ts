@@ -7,10 +7,8 @@ import {
   toggleTodo,
 } from "./db.js";
 
-const PORT = Number(process.env.PORT || 5100);
+const PORT = Number(process.env.PORT);
 const app = new Hono();
-
-app.get("/healthz", (c) => c.json({ ok: true }));
 
 app.get("/todos", (c) => c.json(listTodos()));
 

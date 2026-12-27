@@ -1,20 +1,6 @@
 name: markdown-notes
 port: 8080
-# Light Flask + SQLite app — 1GB is plenty.
-workspace:
-  cpu: 1
-  memory: 1GB
-  disk: 3GB
-install: |
-  python3 -m venv --copies .venv
-  .venv/bin/python -m pip install -r requirements.txt
+install: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 start: .venv/bin/gunicorn --bind 0.0.0.0:8080 app:app
-health:
-  path: /healthz
-  timeout: 30s
 volumes:
   data: { path: /home/developer/data, size: 1GB }
-env:
-  DATA_DIR: /home/developer/data
-dependencyInputs:
-  - requirements.txt

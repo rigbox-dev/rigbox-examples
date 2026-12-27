@@ -1,0 +1,20 @@
+name: workspace-to-production
+env: { PLACE: a workspace }
+apps:
+  web:
+    path: ./web
+    port: 8080
+    start: python3 server.py
+    dependsOn: [api]
+  api:
+    path: ./api
+    port: 8081
+    start: python3 server.py
+
+workspace:
+  image: dev
+environments:
+  staging:
+    env: { PLACE: staging }
+  production:
+    env: { PLACE: production }

@@ -1,42 +1,17 @@
 name: todo-app
-
-workspace:
-  image: base
-  cpu: 2
-  memory: 2GB
-  disk: 10GB
-
 apps:
+  todo-web:
+    path: ./todo-web
+    port: 5101
+    install: npm ci
+    build: npm run build
+    start: npm start
+    dependsOn: [todo-api]
+    visibility: public
   todo-api:
     path: ./todo-api
     port: 5100
     install: npm ci
     start: npm start
-    # No visibility key → private. Reachable only by siblings over loopback.
-    health: { path: /healthz, timeout: 30s }
     volumes:
       data: { path: /home/developer/data, size: 1GB }
-    env:
-      DATA_DIR: /home/developer/data
-      PORT: "5100"
-      LIST_LIMIT:
-        title: List size
-        description: How many todos the API returns at most.
-        enum: [20, 50, 100]
-        default: 50
-    dependencyInputs:
-      - package.json
-      - package-lock.json
-
-  todo-web:
-    path: ./todo-web
-    port: 5101
-    install: npm ci
-    start: npx next start -H 0.0.0.0 -p 5101
-    dependsOn: [ todo-api ] # injects RIGBOX_TODO_API_URL=http://127.0.0.1:5100
-    visibility: public # only the front door is public
-    health: { path: /healthz, timeout: 90s }
-    build: npm run build
-    dependencyInputs:
-      - package.json
-      - package-lock.json

@@ -1,15 +1,3 @@
 name: quickstart
 port: 8080
-# Minimal TypeScript app — 1GB is plenty.
-workspace:
-  cpu: 1
-  memory: 1GB
-  disk: 3GB
-install: npm ci
-start: npm start
-health:
-  path: /healthz
-  timeout: 30s
-dependencyInputs:
-  - package.json
-  - package-lock.json
+start: node server.js

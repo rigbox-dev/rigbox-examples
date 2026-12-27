@@ -1,0 +1,9 @@
+name: staging-and-production
+port: 8080
+start: python3 server.py
+secrets: [API_KEY]
+environments:
+  staging:
+    env: { GREETING: Hello from staging }
+  production:
+    env: { GREETING: Hello from production }

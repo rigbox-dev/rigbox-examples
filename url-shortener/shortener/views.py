@@ -5,16 +5,12 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import F
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
 
 from .models import Link
 
 ALPHABET = string.ascii_lowercase + string.digits
-
-
-def healthz(request):
-    return HttpResponse("ok", content_type="text/plain")
 
 
 def _config():
@@ -39,7 +35,7 @@ def _normalize_target(raw: str) -> tuple[str | None, str | None]:
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         return None, "Enter a full URL including http:// or https://."
     if _config()["require_https"] and parsed.scheme != "https":
-        return None, "This instance requires https:// links (require_https is on)."
+        return None, "This instance requires https:// links (REQUIRE_HTTPS is on)."
     return raw, None
 
 
@@ -65,7 +61,7 @@ def shorten(request):
     cfg = _config()
     if Link.objects.count() >= cfg["max_links"]:
         return _render_with_error(
-            request, f"Link limit reached ({cfg['max_links']}). Configured via max_links."
+            request, f"Link limit reached ({cfg['max_links']}). MAX_LINKS in rig.yaml sets it."
         )
 
     target, error = _normalize_target(request.POST.get("target", ""))
