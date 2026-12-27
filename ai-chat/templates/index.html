@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI chat</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>AI chat <span class="badge">Rigbox example</span></header>
+  <main>
+    <div class="card">
+      <p class="model">Model: <code>{{ model }}</code></p>
+      {% if message %}
+      <p class="bubble you">{{ message }}</p>
+      <p class="bubble">{{ reply }}</p>
+      {% else %}
+      <p class="empty">Ask something to see the model answer.</p>
+      {% endif %}
+      <form method="post" onsubmit="send.disabled = true; send.textContent = 'Thinking…'">
+        <input name="message" aria-label="Message" placeholder="Ask something" required autofocus>
+        <button name="send">Send</button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

@@ -7,4 +7,4 @@ cd quickstart
 rig deploy -e staging
 ```
 
-Open the URL it prints and sign in: the page says hello. Change `server.js`, commit and deploy again.
+Open the URL it prints and sign in: the page says hello. Change `index.html`, commit and deploy again.

@@ -1,7 +1,12 @@
 import json
 import os
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from string import Template
 from urllib.request import urlopen
+
+PAGE = Template(Path("index.html").read_text())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -9,7 +14,7 @@ class Handler(BaseHTTPRequestHandler):
         # dependsOn in rig.yaml gives this app the API's address.
         with urlopen(os.environ["RIGBOX_API_URL"], timeout=10) as answer:
             message = json.load(answer)["message"]
-        page = f"<h1>{message}</h1><p>Running in: {os.environ['PLACE']}</p>"
+        page = PAGE.substitute(message=escape(message), place=escape(os.environ["PLACE"]))
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()

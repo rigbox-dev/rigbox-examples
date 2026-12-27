@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local tunnel</title>
+  <style>
+    :root {
+      --bg: #fbfcfd; --card: #ffffff; --soft: #f6f7f9; --border: #e6e8eb;
+      --ink: #1a1d24; --muted: #6b7280; --accent: #5b5bd6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0c10; --card: #16181c; --soft: #1d2026; --border: #272a31;
+        --ink: #eceef2; --muted: #9aa1ad; --accent: #7c7cf0;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
+    header { display: flex; justify-content: space-between; align-items: center; max-width: 960px; margin: 0 auto; padding: 16px; border-bottom: 1px solid var(--border); font-weight: 600; }
+    .badge { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); color: var(--muted); font-size: .8rem; font-weight: 400; }
+    .badge::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 3px; background: var(--accent); }
+    main { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+    .card { padding: 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); box-shadow: 0 8px 24px rgba(16, 18, 24, .05); }
+    h1 { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.25; letter-spacing: -.01em; }
+    p { margin: 0; color: var(--muted); }
+    code { padding: 2px 6px; border-radius: 6px; background: var(--soft); color: var(--ink); font: .9em ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <header>Local tunnel <span class="badge">Rigbox example</span></header>
+  <main>
+    <div class="card">
+      <h1>Hello from my computer</h1>
+      <p>This page is served by <code>server.py</code> on port 3000.</p>
+    </div>
+  </main>
+</body>
+</html>

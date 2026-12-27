@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src https:">
+  <title>Markdown notes</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>Markdown notes <span class="badge">Rigbox example</span></header>
+  <main>
+    <form class="card" method="post">
+      <textarea name="body" rows="5" aria-label="Note" placeholder="# A note, in Markdown" required></textarea>
+      <button>Save</button>
+    </form>
+    {% for note in notes %}
+    <article class="card">{{ note | safe }}</article>
+    {% else %}
+    <p class="empty">No notes yet. Write the first one above.</p>
+    {% endfor %}
+  </main>
+</body>
+</html>

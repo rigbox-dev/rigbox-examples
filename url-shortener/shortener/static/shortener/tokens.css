@@ -133,6 +133,6 @@ p { margin: 0 0 var(--rb-s3); }
 .rb-pill-danger { color: var(--rb-danger); }
 
 .rb-muted { color: var(--rb-muted); }
-.rb-mono { font-family: var(--rb-mono); font-size: .9em; }
+.rb-mono { font-family: var(--rb-mono); font-size: .9em; overflow-wrap: anywhere; }
 .rb-stack > * + * { margin-top: var(--rb-s3); }
 .rb-row { display: flex; gap: var(--rb-s3); align-items: center; flex-wrap: wrap; }

@@ -1,21 +1,10 @@
 import sqlite3
 
-from flask import Flask, redirect, render_template_string, request
-from markdown import markdown
+from flask import Flask, redirect, render_template, request
+from markdown import Markdown
 
 # On the volume in rig.yaml, so a deploy leaves it alone.
 DATABASE = "/home/developer/data/notes.db"
-
-PAGE = """
-<!doctype html>
-<title>Markdown notes</title>
-<h1>Markdown notes</h1>
-<form method="post">
-  <textarea name="body" rows="6" cols="60" placeholder="# Hello" required></textarea><br>
-  <button>Save</button>
-</form>
-{% for note in notes %}<hr>{{ note | safe }}{% endfor %}
-"""
 
 app = Flask(__name__)
 
@@ -28,10 +17,18 @@ def query(sql, *values):
 query("CREATE TABLE IF NOT EXISTS notes (id INTEGER PRIMARY KEY, body TEXT)")
 
 
+def to_html(body):
+    converter = Markdown(extensions=["fenced_code"])
+    # HTML in a note is shown as text.
+    converter.preprocessors.deregister("html_block")
+    converter.inlinePatterns.deregister("html")
+    return converter.convert(body)
+
+
 @app.get("/")
 def show():
     rows = query("SELECT body FROM notes ORDER BY id DESC")
-    return render_template_string(PAGE, notes=[markdown(body) for (body,) in rows])
+    return render_template("index.html", notes=[to_html(body) for (body,) in rows])
 
 
 @app.post("/")
