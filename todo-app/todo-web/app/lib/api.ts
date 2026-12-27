@@ -1,8 +1,6 @@
-// Server-side only. The todo-api sibling is PRIVATE (no public subdomain).
-// Rigbox injects RIGBOX_TODO_API_URL=http://127.0.0.1:5100 because todo-web
-// declares dependsOn: [todo-api]. The browser never sees this URL — all calls
-// happen here, server-side, over loopback.
-export const API_URL = process.env.RIGBOX_TODO_API_URL || "http://127.0.0.1:5100";
+// dependsOn in rig.yaml gives todo-web the API's address. Only the server calls
+// it, so the API stays private.
+export const API_URL = process.env.RIGBOX_TODO_API_URL;
 
 export type Todo = {
   id: number;

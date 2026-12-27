@@ -31,15 +31,15 @@ export default async function Home() {
           <p className="rb-muted" style={{ margin: 0 }}>
             This page is served by <strong>todo-web</strong> (Next.js, public). It
             reaches a <strong>private</strong> sibling, <strong>todo-api</strong>,
-            server-side over loopback — the browser only ever talks same-origin.
+            from the server. The browser only ever talks to todo-web.
           </p>
 
           <TodoList initialTodos={todos} />
 
-          <p className="rb-hint loopback-note">
-            Loopback: <span className="rb-mono">RIGBOX_TODO_API_URL={API_URL}</span>{" "}
-            — injected by <span className="rb-mono">dependsOn: [todo-api]</span>.
-            The API has no public subdomain.
+          <p className="rb-hint api-note">
+            <span className="rb-mono">RIGBOX_TODO_API_URL={API_URL}</span>{" "}
+            comes from <span className="rb-mono">dependsOn: [todo-api]</span>.
+            The API is not public.
           </p>
         </div>
       </main>

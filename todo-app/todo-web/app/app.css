@@ -27,4 +27,4 @@
 }
 
 .todo-empty { padding: var(--rb-s5); text-align: center; }
-.loopback-note { margin-top: var(--rb-s2); }
+.api-note { margin-top: var(--rb-s2); }
