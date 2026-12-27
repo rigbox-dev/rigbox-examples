@@ -79,7 +79,7 @@ export default function TodoList({ initialTodos }: { initialTodos: Todo[] }) {
       {todos.length === 0 ? (
         <div className="todo-empty rb-muted">Nothing yet — add your first task.</div>
       ) : (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+        <ul style={{ listStyle: "none", marginBottom: 0, padding: 0 }}>
           {todos.map((t) => (
             <li key={t.id} className={`todo-item ${t.done ? "is-done" : ""}`}>
               <input

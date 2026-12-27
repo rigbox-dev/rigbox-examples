@@ -20,5 +20,8 @@ cd rigbox-examples/quickstart
 rig deploy -e staging
 ```
 
+Environments aren't open to every account yet. If the answer is `403 FEATURE_OFF`, `rig deploy` runs the quickstart
+in a workspace instead.
+
 Remove it with `rig environment rm -e staging`. Every key of `rig.yaml` is in the
 [reference](https://docs.rigbox.dev/reference/rig-yaml).

@@ -28,7 +28,7 @@ export default async function Home() {
             </span>
           </div>
 
-          <p className="rb-muted" style={{ margin: 0 }}>
+          <p className="rb-muted" style={{ marginBottom: 0 }}>
             This page is served by <strong>todo-web</strong> (Next.js, public). It
             reaches a <strong>private</strong> sibling, <strong>todo-api</strong>,
             from the server. The browser only ever talks to todo-web.
