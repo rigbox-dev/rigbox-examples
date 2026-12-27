@@ -1,62 +1,78 @@
 #!/usr/bin/env python3
-"""Check example deployment contracts before publishing their badges (requires PyYAML)."""
-from pathlib import Path
+"""Check the examples: python3 scripts/validate_deployments.py (needs PyYAML)."""
+import json
 import re
-import subprocess
+import sys
+from pathlib import Path
+
 import yaml
 
-
 ROOT = Path(__file__).resolve().parents[1]
-
-# How a workspace is deployed to is said on the command line, not in rig.yaml.
-# Every other example installs system packages and needs `--strategy image`.
-INCREMENTAL = {
-    'ai-chat', 'catalog-apps/cli/codex', 'markdown-notes', 'mixed-app', 'multi-app', 'n8n',
-    'quickstart', 'scheduled-digest', 'todo-app', 'url-shortener', 'webhook-receiver',
-}
+MODELS = {"google/gemini-4-hydrogen", "openai/gpt-4o", "anthropic/claude-sonnet-5.6"}
+DEFAULTS = {"kind": "service", "memory": "512MB", "visibility": "private"}
+problems = []
 
 
-def validate_app(path, app, strategy):
-    directory = path.parent / app.get('path', '.')
-    for field in ('install', 'build', 'start'):
-        command = app.get(field)
-        if command:
-            result = subprocess.run(['bash', '-n'], input=command, text=True, capture_output=True)
-            assert result.returncode == 0, f'{path}: invalid {field}: {result.stderr}'
-    if strategy == 'image':
+def check(ok, where, message):
+    if not ok:
+        problems.append(f"{where}: {message}")
+
+
+def check_app(folder, app):
+    name = folder.name
+    check(app.get("port") and app.get("start"), name, "an app needs a port and a start command")
+    for key, value in DEFAULTS.items():
+        check(app.get(key) != value, name, f"{key}: {value} is the default")
+    commands = f"{app.get('install')} {app.get('build')} {app['start']}"
+    check("sudo" not in commands, name, "a command uses sudo")
+    code = folder / app.get("path", ".")
+    check(code.is_dir(), name, f"{code} is missing")
+    for path in code.glob("package.json"):
+        check((code / "package-lock.json").is_file(), name, f"{path} has no lockfile")
+        package = json.loads(path.read_text())
+        for package_name, version in {**package["dependencies"], **package["devDependencies"]}.items():
+            check(version[0].isdigit(), name, f"{package_name} is not pinned")
+    for path in code.glob("requirements.txt"):
+        for line in path.read_text().split():
+            check("==" in line, name, f"{line} is not pinned")
+
+
+def check_example(folder):
+    name = folder.name
+    readme = (folder / "README.md").read_text()
+    check(len(readme.splitlines()) <= 20, name, "the README is too long")
+    check(f"cd {name}\n" in readme, name, f"the README does not say cd {name}")
+    manifest = folder / "rig.yaml"
+    if not manifest.exists():
         return
-    for field in ('install', 'build', 'start'):
-        command = '\n'.join(line for line in app.get(field, '').splitlines()
-                            if not line.lstrip().startswith('#'))
-        assert not re.search(r'\bsudo\b|--break-system-packages', command), f'{path}: privileged {field}'
-    for source in app.get('dependencyInputs', []):
-        assert (directory / source).is_file(), f'{path}: missing dependency input {source}'
-    for output in app.get('dependencyOutputs', []):
-        assert app.get('dependencyInputs') and app.get('install'), f'{path}: missing dependency contract'
-        assert not app.get('build'), f'{path}: immutable outputs cannot have a build hook'
-        assert not (directory / output).exists(), f'{path}: generated dependencies must not be uploaded'
-    if app.get('kind') == 'cli':
-        assert app.get('executables'), f'{path}: CLI entrypoints must be declared'
-        for executable in app['executables'].values():
-            assert (directory / executable).is_file(), f'{path}: missing CLI entrypoint {executable}'
+    doc = yaml.safe_load(manifest.read_text())
+    check(doc["name"] == name, name, "rig.yaml has another name")
+    check("rig deploy -e staging" in readme, name, "the README does not deploy to an environment")
+    check(("workspace" in doc) == (name == "workspace-to-production"), name, "only workspace-to-production has a workspace")
+    for app in doc.get("apps", {"app": doc}).values():
+        check_app(folder, app)
+    for secret in doc.get("secrets", []):
+        check(f"rig secret set --name {secret}" in readme, name, f"the README does not set {secret}")
 
 
 def main():
-    counts = {'incremental': 0, 'image': 0}
-    for path in sorted(ROOT.rglob('rig.yaml')):
-        if any(part in ('node_modules', '.venv') for part in path.parts):
-            continue
-        doc = yaml.safe_load(path.read_text())
-        name = path.parent.relative_to(ROOT).as_posix()
-        strategy = 'incremental' if name in INCREMENTAL else 'image'
-        if strategy == 'image':
-            readme = (path.parent / 'README.md').read_text()
-            assert 'rig deploy --strategy image' in readme, f'{path}: README must say --strategy image'
-        for app in doc.get('apps', {'app': doc}).values():
-            validate_app(path, app, strategy)
-        counts[strategy] += 1
-    print(f'Validated {sum(counts.values())} manifests: {counts}')
+    index = (ROOT / "README.md").read_text()
+    folders = [path.parent for path in sorted(ROOT.glob("*/README.md"))]
+    for folder in folders:
+        check(f"](./{folder.name}/)" in index, folder.name, "is not in the root README")
+        check_example(folder)
+        for path in folder.rglob("*"):
+            if path.is_file() and path.suffix in {".md", ".yaml", ".py", ".js", ".ts", ".tsx", ".html"}:
+                text = path.read_text()
+                for model in set(re.findall(r"(?:google|openai|anthropic|rigbox)/[a-z][\w.-]*\w", text)) - MODELS:
+                    check(False, path.relative_to(ROOT), f"names the model {model}")
+                check(not re.search(r"rb_\w{16,}|sk-[\w-]{20,}", text), path.relative_to(ROOT), "holds a key")
+    for link in re.findall(r"\]\(\./([^)]+)\)", index):
+        check((ROOT / link).is_dir(), "README.md", f"links to {link}, which is missing")
+    if problems:
+        sys.exit("\n".join(problems))
+    print(f"{len(folders)} examples checked.")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
